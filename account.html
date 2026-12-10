@@ -37,6 +37,13 @@
     </div>
   </div>
 
+  <div id="needName" style="display:none">
+    <p>Your account has no username yet. Choose one (3–20 letters, numbers or underscores):</p>
+    <label>Username</label>
+    <input id="newName" type="text" autocomplete="username">
+    <button id="saveNameBtn">Save username</button>
+  </div>
+
   <div id="signedIn" style="display:none">
     <p>Signed in as <b id="who"></b></p>
     <p>Username: <b id="uname"></b></p>
@@ -60,14 +67,32 @@
   async function showState(){
     const { data: { user } } = await sb.auth.getUser();
     if (!user){
-      $('signedOut').style.display = ''; $('signedIn').style.display = 'none';
+      $('signedOut').style.display = ''; $('signedIn').style.display = 'none'; $('needName').style.display = 'none';
       return;
     }
     const { data: profile } = await sb.from('profiles').select('username').eq('id', user.id).maybeSingle();
+    $('signedOut').style.display = 'none';
+    if (!profile){                                   // signed in, but no username saved yet
+      $('signedIn').style.display = 'none'; $('needName').style.display = '';
+      $('newName').value = (user.user_metadata && user.user_metadata.username) || '';
+      return;
+    }
+    $('needName').style.display = 'none';
     $('who').textContent = user.email;
-    $('uname').textContent = profile ? profile.username : '(no username yet)';
-    $('signedOut').style.display = 'none'; $('signedIn').style.display = '';
+    $('uname').textContent = profile.username;
+    $('signedIn').style.display = '';
   }
+
+  $('saveNameBtn').onclick = async () => {
+    const { data: { user } } = await sb.auth.getUser();
+    const username = $('newName').value.trim();
+    if (!user) return say('Please log in first.');
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) return say('Username: 3–20 letters, numbers or underscores.');
+    const { error } = await sb.from('profiles').insert({ id: user.id, username });
+    if (error){ return say(error.message.includes('duplicate') ? 'That username is taken.' : error.message); }
+    say('Saved. Welcome, ' + username + '!', true);
+    showState();
+  };
 
   $('signupBtn').onclick = async () => {
     const email = $('email').value.trim(), password = $('password').value, username = $('username').value.trim();
