@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Account · Check me out!</title>
+<style>
+  body { margin:0; background:#000080; background-image:radial-gradient(#2222aa 1px, transparent 1px); background-size:8px 8px;
+         color:#00ff00; font-family:Verdana, Geneva, sans-serif; padding:14px; }
+  .box { max-width:420px; margin:20px auto; background:#c0c0c0; color:black; border:5px ridge white; box-shadow:5px 5px 0 black; padding:16px; }
+  h1 { text-align:center; font-size:22px; margin:4px 0 14px; }
+  label { display:block; font-weight:bold; margin-top:10px; font-size:14px; }
+  input { width:100%; box-sizing:border-box; padding:8px; margin-top:4px; border:2px inset #888; font:inherit; background:white; color:black; }
+  button { margin-top:14px; width:100%; padding:10px; font:inherit; font-weight:bold; background:#c0c0c0; color:black; border:3px outset #eee; cursor:pointer; }
+  button:hover { background:#ff99ff; }
+  .row { display:flex; gap:8px; }
+  .row button { margin-top:14px; }
+  .msg { min-height:1.4em; margin-top:12px; font-weight:bold; font-size:14px; }
+  .err { color:#aa0000; } .ok { color:#006600; }
+  .back { display:block; text-align:center; margin-top:16px; color:#0000cc; }
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>ACCOUNT</h1>
+
+  <div id="signedOut">
+    <label>Email</label>
+    <input id="email" type="email" autocomplete="email">
+    <label>Password</label>
+    <input id="password" type="password" autocomplete="current-password">
+    <label>Username <span style="font-weight:normal">(sign-up only, 3–20 characters)</span></label>
+    <input id="username" type="text" autocomplete="username">
+    <div class="row">
+      <button id="loginBtn">Log in</button>
+      <button id="signupBtn">Sign up</button>
+    </div>
+  </div>
+
+  <div id="signedIn" style="display:none">
+    <p>Signed in as <b id="who"></b></p>
+    <p>Username: <b id="uname"></b></p>
+    <button id="logoutBtn">Log out</button>
+  </div>
+
+  <div class="msg" id="msg"></div>
+  <a class="back" href="chess.html">Back to the game</a>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+<script>
+  // Public values only. The publishable key is safe to put in a web page.
+  const SUPABASE_URL = 'https://jgxzdjbmmqrdadvbbsaz.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_Zj3mJuhIYZ1BmWogiGajwA_16GGPQ09';
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  const $ = id => document.getElementById(id);
+  function say(text, ok){ $('msg').textContent = text; $('msg').className = 'msg ' + (ok ? 'ok' : 'err'); }
+
+  async function showState(){
+    const { data: { user } } = await sb.auth.getUser();
+    if (!user){
+      $('signedOut').style.display = ''; $('signedIn').style.display = 'none';
+      return;
+    }
+    const { data: profile } = await sb.from('profiles').select('username').eq('id', user.id).maybeSingle();
+    $('who').textContent = user.email;
+    $('uname').textContent = profile ? profile.username : '(no username yet)';
+    $('signedOut').style.display = 'none'; $('signedIn').style.display = '';
+  }
+
+  $('signupBtn').onclick = async () => {
+    const email = $('email').value.trim(), password = $('password').value, username = $('username').value.trim();
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) return say('Username: 3–20 letters, numbers or underscores.');
+    if (password.length < 6) return say('Password must be at least 6 characters.');
+    const { data, error } = await sb.auth.signUp({ email, password });
+    if (error) return say(error.message);
+    if (!data.session){ return say('Account created, but you are not signed in yet. Try logging in.', true); }
+    const { error: pErr } = await sb.from('profiles').insert({ id: data.user.id, username });
+    if (pErr){ await sb.auth.signOut(); return say(pErr.message.includes('duplicate') ? 'That username is taken.' : pErr.message); }
+    say('Welcome, ' + username + '!', true);
+    showState();
+  };
+
+  $('loginBtn').onclick = async () => {
+    const { error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('password').value });
+    if (error) return say(error.message);
+    say('Logged in.', true);
+    showState();
+  };
+
+  $('logoutBtn').onclick = async () => {
+    await sb.auth.signOut();
+    say('Logged out.', true);
+    showState();
+  };
+
+  showState();
+</script>
+</body>
+</html>
