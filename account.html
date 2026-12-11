@@ -47,6 +47,7 @@
   <div id="signedIn" style="display:none">
     <p>Signed in as <b id="who"></b></p>
     <p>Username: <b id="uname"></b></p>
+    <p><a id="profileLink" href="#">View my public profile</a></p>
     <button id="logoutBtn">Log out</button>
   </div>
 
@@ -80,6 +81,7 @@
     $('needName').style.display = 'none';
     $('who').textContent = user.email;
     $('uname').textContent = profile.username;
+    $('profileLink').href = 'profile.html?user=' + encodeURIComponent(profile.username);
     $('signedIn').style.display = '';
   }
 
