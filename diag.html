@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Audio and image check</title>
+<style>body{font-family:Verdana,sans-serif;background:#c0c0c0;color:black;padding:12px}
+h1{font-size:20px}.ok{color:green;font-weight:bold}.bad{color:#b00000;font-weight:bold}
+li{margin:3px 0;font-size:14px;word-break:break-all}button{padding:10px;font:inherit;font-weight:bold;margin:8px 0}</style></head>
+<body><h1>Audio and image check</h1>
+<p>Tap the button. Each file the game needs is tested. Green = loads. Red = missing or blocked.</p>
+<button id="go">Check all files</button>
+<p id="sum"></p><ul id="list"></ul>
+<script>
+const FILES=["audio/danny_voice_01.mp3", "audio/danny_voice_02.mp3", "audio/danny_voice_03.mp3", "audio/danny_voice_04.mp3", "audio/danny_voice_05.mp3", "audio/danny_voice_06.mp3", "audio/danny_voice_07.mp3", "audio/danny_voice_08.mp3", "audio/danny_voice_10.mp3", "audio/game/music/badwarebattle.mp3", "audio/game/music/harkenangry.mp3", "audio/game/music/harkencalm.mp3", "audio/game/music/pursuerbattle.mp3", "audio/game/soundset/deadlock/chat1.mp3", "audio/game/soundset/deadlock/chat2.mp3", "audio/game/soundset/deadlock/chat3.mp3", "audio/game/soundset/deadlock/chat4.mp3", "audio/game/soundset/deadlock/chat5.mp3", "audio/game/soundset/deadlock/chat6.mp3", "audio/game/soundset/deadlock/enemy_takes_piece.mp3", "audio/game/soundset/deadlock/first_blood.mp3", "audio/game/soundset/deadlock/game_start_as_black.mp3", "audio/game/soundset/deadlock/game_start_as_white.mp3", "audio/game/soundset/deadlock/take_enemy_piece.mp3", "audio/game/special/chimera/overheat1.mp3", "audio/game/special/chimera/overheat2.mp3", "audio/game/special/chimera/overheat3.mp3", "audio/game/special/chimera/overheat_piece_move1.mp3", "audio/game/special/chimera/overheat_piece_move2.mp3", "audio/game/special/chimera/overheat_piece_move3.mp3", "audio/game/special/chimera/overheat_warning1.mp3", "audio/game/special/chimera/overheat_warning2.mp3", "audio/game/special/chimera/overheat_warning3.mp3", "audio/game/special/chimera/piece_move1.mp3", "audio/game/special/chimera/piece_move2.mp3", "audio/game/special/chimera/piece_move3.mp3", "audio/game/special/solomon/bishop_take_normal1.mp3", "audio/game/special/solomon/bishop_take_normal2.mp3", "audio/game/special/solomon/bishop_take_normal3.mp3", "audio/game/special/solomon/piece_move1.mp3", "audio/game/special/solomon/piece_move2.mp3", "audio/game/special/solomon/piece_move3.mp3", "audio/game/special/solomon/piece_move4.mp3", "audio/game/special/solomon/piece_move5.mp3", "images/img_001.jpg", "images/img_002.jpg", "images/img_003.jpg", "images/img_004.jpg", "images/img_005.jpg", "images/img_006.jpg", "images/img_007.jpg", "images/img_008.jpg", "images/img_009.jpg", "images/solomon_dark.jpg", "images/solomon_light.jpg"];
+document.getElementById('go').onclick = async () => {
+  const list=document.getElementById('list'); list.innerHTML=''; let ok=0;
+  for (const f of FILES){
+    const li=document.createElement('li');
+    try{
+      const r=await fetch(f,{cache:'no-store'});
+      if(r.ok){ const b=await r.arrayBuffer(); li.innerHTML='<span class="ok">OK</span> '+f+' ('+Math.round(b.byteLength/1024)+' KB)'; ok++; }
+      else li.innerHTML='<span class="bad">MISSING '+r.status+'</span> '+f;
+    }catch(e){ li.innerHTML='<span class="bad">BLOCKED</span> '+f; }
+    list.appendChild(li);
+  }
+  document.getElementById('sum').textContent = ok+' of '+FILES.length+' files load';
+};
+</script></body></html>
