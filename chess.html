@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>CHECK ME OUT</title>
-<meta name="claude:search" content="A playable chess game where you play White or Black against an engine, or let two engines play each other that always answers with its best-found move. Tap a piece, then a highlighted square. Looks like a simple wooden-style board with player names on each side. Similar to playing a chess computer.">
+<title>Alles vs Solomon: Chess</title>
+<meta name="poop:search" content="A playable chess game where you play White or Black against an engine, or let two engines play each other that always answers with its best-found move. Tap a piece, then a highlighted square. Looks like a simple wooden-style board with player names on each side. Similar to playing a chess computer.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E2%99%9F%3C/text%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -2057,55 +2057,55 @@ function say(key, id){
 }
 
 // SOUND EFFECTS. The stinger is stored inside the page as text and decoded into sound with the Web Audio API.
-var STINGER_B64 = 'audio/snd_001.mp3';
+var STINGER_B64 = 'audio/game/soundset/deadlock/first_blood.mp3';
 // Six short "message received" blips; one plays at random whenever Solomon says something
 var CHAT_B64 = [
-  'audio/snd_002.mp3',
-  'audio/snd_003.mp3',
-  'audio/snd_004.mp3',
-  'audio/snd_005.mp3',
-  'audio/snd_006.mp3',
-  'audio/snd_007.mp3'
+  'audio/game/soundset/deadlock/chat1.mp3',
+  'audio/game/soundset/deadlock/chat2.mp3',
+  'audio/game/soundset/deadlock/chat3.mp3',
+  'audio/game/soundset/deadlock/chat4.mp3',
+  'audio/game/soundset/deadlock/chat5.mp3',
+  'audio/game/soundset/deadlock/chat6.mp3'
 ];
 // Plays when one of YOUR pieces is taken
-var DEATH_B64 = 'audio/snd_008.mp3';
+var DEATH_B64 = 'audio/game/soundset/deadlock/enemy_takes_piece.mp3';
 // Deadman Danny's overheat warnings: one plays at random when a piece's heat first reaches 70%
 var OVERHEAT_B64 = [
-  'audio/snd_009.mp3',
-  'audio/snd_010.mp3',
-  'audio/snd_011.mp3'
+  'audio/game/special/chimera/overheat_warning1.mp3',
+  'audio/game/special/chimera/overheat_warning2.mp3',
+  'audio/game/special/chimera/overheat_warning3.mp3'
 ];
 // Deadman Danny's fuming sounds: one plays at random when a piece reaches 100% heat
 var FUME_B64 = [
-  'audio/snd_012.mp3',
-  'audio/snd_013.mp3',
-  'audio/snd_014.mp3'
+  'audio/game/special/chimera/overheat1.mp3',
+  'audio/game/special/chimera/overheat2.mp3',
+  'audio/game/special/chimera/overheat3.mp3'
 ];
 // Deadman Danny's chimera boost sounds: one plays at random when an overheated piece moves
 var BOOST_B64 = [
-  'audio/snd_015.mp3',
-  'audio/snd_016.mp3',
-  'audio/snd_017.mp3'
+  'audio/game/special/chimera/overheat_piece_move1.mp3',
+  'audio/game/special/chimera/overheat_piece_move2.mp3',
+  'audio/game/special/chimera/overheat_piece_move3.mp3'
 ];
 // Deadman Danny's launch sounds: one plays at random whenever a piece moves in his mode
 var LAUNCH_B64 = [
-  'audio/snd_018.mp3',
-  'audio/snd_019.mp3',
-  'audio/snd_020.mp3'
+  'audio/game/special/chimera/piece_move1.mp3',
+  'audio/game/special/chimera/piece_move2.mp3',
+  'audio/game/special/chimera/piece_move3.mp3'
 ];
 // Solomon's bishop moves: one of five chessmaster piece sounds, at random
 var BISHOP_B64 = [
-  'audio/snd_021.mp3',
-  'audio/snd_022.mp3',
-  'audio/snd_023.mp3',
-  'audio/snd_024.mp3',
-  'audio/snd_025.mp3'
+  'audio/game/special/solomon/piece_move1.mp3',
+  'audio/game/special/solomon/piece_move2.mp3',
+  'audio/game/special/solomon/piece_move3.mp3',
+  'audio/game/special/solomon/piece_move4.mp3',
+  'audio/game/special/solomon/piece_move5.mp3'
 ];
 // Solomon's bishop takes a piece: one of three hit sounds, at random
 var HIT_B64 = [
-  'audio/snd_026.mp3',
-  'audio/snd_027.mp3',
-  'audio/snd_028.mp3'
+  'audio/game/special/solomon/bishop_take_normal1.mp3',
+  'audio/game/special/solomon/bishop_take_normal2.mp3',
+  'audio/game/special/solomon/bishop_take_normal3.mp3'
 ];
 var hitBufs = [], lastHit = -1;
 var bishopBufs = [], lastBishop = -1;
@@ -2115,19 +2115,19 @@ var fumeBufs = [], lastFume = -1;
 var overheatBufs = [], lastOverheat = -1;
 var deathBuf = null, deathSrc = null;
 // Plays when one of SOLOMON'S pieces is taken
-var KILL_B64 = 'audio/snd_029.mp3';
+var KILL_B64 = 'audio/game/soundset/deadlock/take_enemy_piece.mp3';
 var killBuf = null, killSrc = null;
 // Match-intro songs, each played once: the King song when you're Black, the Mother song when you're White
-var MOTHER_B64 = 'audio/snd_030.mp3';
-var KING_B64 = 'audio/snd_031.mp3';
+var MOTHER_B64 = 'audio/game/soundset/deadlock/game_start_as_white.mp3';
+var KING_B64 = 'audio/game/soundset/deadlock/game_start_as_black.mp3';
 // Pursuer's battle theme (Starvation): loops for the whole match instead of the colour intro
-var STARVE_B64 = 'audio/snd_032.mp3';
+var STARVE_B64 = 'audio/game/music/pursuerbattle.mp3';
 // Badware's battle theme (POLYMORPHIC): loops for the whole match
-var POLY_B64 = 'audio/snd_033.mp3';
+var POLY_B64 = 'audio/game/music/badwarebattle.mp3';
 var polyBuf = null;
 // Harken's themes: calm, and rage (her rage theme plays while she's enraged)
-var HARKEN_CALM_B64 = 'audio/snd_034.mp3';
-var HARKEN_RAGE_B64 = 'audio/snd_035.mp3';
+var HARKEN_CALM_B64 = 'audio/game/music/harkencalm.mp3';
+var HARKEN_RAGE_B64 = 'audio/game/music/harkenangry.mp3';
 var harkenCalmBuf = null, harkenRageBuf = null, harkenRage = 0, lastHarkenCheck = -1;
 var moveLog = [], chatLog = [];                 // every move of this game, for sharing
 // Deadman Danny's voice clips: the clip plays in place of the chat blip when he says that exact line
