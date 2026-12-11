@@ -1,0 +1,3718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Alles vs Solomon: Chess</title>
+<meta name="claude:search" content="A playable chess game where you play White or Black against an engine, or let two engines play each other that always answers with its best-found move. Tap a piece, then a highlighted square. Looks like a simple wooden-style board with player names on each side. Similar to playing a chess computer.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E2%99%9F%3C/text%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f1ea;--fg:#222;--light:#eed9b6;--dark:#b58863;--hl:rgba(80,160,80,.55);--sel:rgba(240,200,40,.6);--btn:#333;--btnfg:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1b19;--fg:#eee;--light:#c9b48e;--dark:#8a6444;--btn:#eee;--btnfg:#222}}
+:root[data-theme="dark"]{--bg:#1c1b19;--fg:#eee;--light:#c9b48e;--dark:#8a6444;--btn:#eee;--btnfg:#222}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:12px}
+.wrap{width:100%;max-width:440px}
+.name{display:flex;justify-content:space-between;font-weight:600;padding:6px 2px}
+.name small{font-weight:400;opacity:.7}
+.who{display:flex;align-items:center;gap:8px}
+.av{width:38px;height:38px;border-radius:50%;background:var(--light) center/cover;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:21px;cursor:pointer;flex:none}
+#board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:100%;aspect-ratio:1;border-radius:4px;overflow:hidden}
+.sq{aspect-ratio:1;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;font-size:min(9vw,40px);line-height:1;position:relative;cursor:pointer;user-select:none}
+.l{background:var(--light)}.d{background:var(--dark)}
+.sq.sel{box-shadow:inset 0 0 0 100px var(--sel)}
+.sq.mv::after{content:"";width:28%;height:28%;border-radius:50%;background:var(--hl);position:absolute}
+.sq.cap::after{width:90%;height:90%;background:none;border:4px solid var(--hl)}
+.sq.last{box-shadow:inset 0 0 0 100px rgba(100,150,255,.3)}
+.name.tall{padding-bottom:16px}
+.name.up{padding-top:14px}
+.avwrap{position:relative;width:38px;height:38px;flex:none}
+.avwrap .av{position:relative;z-index:2}
+.avwrap::before,.avwrap::after{content:"";position:absolute;border-radius:50%;opacity:0;pointer-events:none;z-index:1}
+.avwrap::before{inset:-5px}
+.avwrap::after{inset:-9px}
+.crit-t{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:3px;font:900 9px/1 system-ui,sans-serif;letter-spacing:.08em;color:#ff2b2b;text-shadow:0 0 6px rgba(255,0,0,.8);opacity:0;white-space:nowrap}
+/* Gloating: animated blue fire */
+.avwrap.fire::before{opacity:1;background:conic-gradient(from 0deg,#00e5ff,#1e5bff,#9af3ff,#1e5bff,#00e5ff);filter:blur(4px);animation:spin 1.4s linear infinite,flick .3s ease-in-out infinite alternate}
+.avwrap.fire::after{inset:-16px -7px 2px -7px;border-radius:50% 50% 45% 45%;opacity:1;background:radial-gradient(ellipse at 50% 100%,rgba(150,235,255,.95),rgba(30,110,255,.6) 45%,transparent 72%);filter:blur(4px);transform-origin:50% 100%;animation:flame .38s ease-in-out infinite alternate}
+.avwrap.fire .av{box-shadow:0 0 8px #3aa0ff}
+/* Critical: pulsing red aura + CRITICAL label */
+.avwrap.crit::before{opacity:1;background:radial-gradient(circle,rgba(255,30,30,0) 52%,rgba(255,30,30,.9) 68%,transparent 76%);filter:blur(3px);animation:aura 1s ease-in-out infinite}
+.avwrap.crit::after{opacity:.9;border:2px solid rgba(255,40,40,.75);animation:ping 1s ease-out infinite}
+.avwrap.crit .crit-t{opacity:1;animation:blink 1s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes flick{from{opacity:.75}to{opacity:1}}
+@keyframes flame{from{transform:scale(1,.85) skewX(-4deg)}to{transform:scale(1.1,1.15) skewX(4deg)}}
+@keyframes aura{0%,100%{transform:scale(.92);opacity:.7}50%{transform:scale(1.18);opacity:1}}
+@keyframes ping{0%{transform:scale(.85);opacity:.9}100%{transform:scale(1.5);opacity:0}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.45}}
+.sq>.heat{position:absolute;left:14%;right:14%;bottom:5%;height:4px;border-radius:3px;background:rgba(0,0,0,.45);overflow:hidden;pointer-events:none}
+.sq>.heat>i{display:block;height:100%;background:linear-gradient(90deg,#ffd23a,#ff4d1a)}
+.sq>.hn{position:absolute;top:2px;right:4px;font:700 9px/1 system-ui,sans-serif;color:#fff;text-shadow:0 0 2px #000,0 0 2px #000;pointer-events:none}
+.sq.fl>.heat,.sq.fl>.hn{opacity:0}
+.sq>span.fume{filter:drop-shadow(0 0 5px #ff5a00) drop-shadow(0 0 2px #ff2a00);animation:shake .12s linear infinite alternate}
+@keyframes shake{from{transform:translate(-1.5px,0)}to{transform:translate(1.5px,1px)}}
+.sq.mv.boom::after{background:rgba(255,60,30,.85)}
+.sq.cap.boom::after{border-color:rgba(255,60,30,.9)}
+.boomfx{position:absolute;left:-100%;top:-100%;width:300%;height:300%;border-radius:50%;pointer-events:none;z-index:30;background:radial-gradient(circle,#fff 0,#ffe27a 20%,#ff7a1a 45%,rgba(255,60,0,.5) 62%,transparent 72%);animation:boom .55s ease-out forwards}
+@keyframes boom{from{transform:scale(.15);opacity:1}to{transform:scale(1);opacity:0}}
+.rules{font-size:12px;line-height:1.35;opacity:.75;text-align:center;margin:6px 4px 0}
+.cool{font-size:12px;opacity:.85;text-align:center;white-space:pre-line;margin:6px 4px 0;line-height:1.4}
+.solpop{position:fixed;inset:0;background:rgba(0,0,0,.55);align-items:center;justify-content:center;z-index:50}
+.solpop[style*="display: flex"],.solpop[style*="display:flex"]{display:flex}
+.solbox{background:var(--bg);color:var(--fg);padding:16px;border-radius:12px;text-align:center;min-width:230px}
+.solbox .btns{margin-top:10px}
+.shock{position:absolute;left:50%;top:50%;border-radius:50%;pointer-events:none;z-index:30;border:3px solid rgba(255,225,130,.95);box-shadow:0 0 12px rgba(255,140,40,.85),inset 0 0 10px rgba(255,140,40,.6);transform:translate(-50%,-50%) scale(.15);opacity:1;animation:shockout .45s ease-out forwards}
+.shock.s1{width:300%;height:300%}
+.shock.s2{width:500%;height:500%}
+.shock.s3{width:700%;height:700%}
+@keyframes shockout{to{transform:translate(-50%,-50%) scale(1);opacity:0}}
+.share{margin:8px 0 0;text-align:center}
+.share textarea{width:100%;box-sizing:border-box;font:13px/1.4 ui-monospace,Menlo,monospace;padding:8px;border-radius:8px;border:1.5px solid var(--fg);background:transparent;color:var(--fg);resize:vertical}
+.sharemsg{font-size:12px;opacity:.8;min-height:1.2em;margin-top:4px}
+.rate{position:absolute;right:-4px;top:-8px;font-size:min(6vw,24px);line-height:1;z-index:40;pointer-events:none;animation:ratepop 1.5s ease-out forwards}
+@keyframes ratepop{0%{transform:scale(.3);opacity:0}15%{transform:scale(1.25);opacity:1}25%{transform:scale(1)}80%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-10px)}}
+.bubble{position:relative;margin:4px 0 10px 46px;padding:8px 12px;border-radius:12px;background:var(--btn);color:var(--btnfg);font-size:14px;line-height:1.35;min-height:20px;opacity:0;transition:opacity .25s}
+.bubble.show{opacity:1}
+.bubble::before{content:"";position:absolute;left:12px;top:-6px;border:6px solid transparent;border-top:0;border-bottom-color:var(--btn)}
+.sq>span{width:100%;height:100%;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.sq>span.fly{position:relative;z-index:10}
+.sq>span.ghost{position:absolute;inset:0;z-index:1}
+.w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 0 1px #000}
+.b{color:#111;text-shadow:0 0 1px #fff}
+#status{text-align:center;padding:10px;min-height:1.4em;font-weight:500}
+.btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.btns button{margin:4px 0;padding:10px 14px}
+.btns select{margin:4px 0;padding:10px 12px;border-radius:8px;border:1.5px solid var(--fg);background:transparent;color:var(--fg);font-size:15px;font-family:inherit}
+.btns select option{color:#222}
+#resign,#switch,#spec{background:transparent;color:var(--fg);border:1.5px solid var(--fg)}
+#resign:disabled{opacity:.35;cursor:default}
+button{background:var(--btn);color:var(--btnfg);border:0;border-radius:8px;padding:10px 18px;font-size:15px;cursor:pointer;display:block;margin:4px auto}
+
+/* ===== RETRO SKIN (styling only) ===== */
+:root:root{ --light:#ffffcc; --dark:#008080; --bg:#000080; --fg:#00ff00; }
+html, body{ background:#000080; background-image:radial-gradient(#2222aa 1px, transparent 1px); background-size:8px 8px; }
+body{ color:#00ff00; font-family:Verdana,Geneva,sans-serif; }
+marquee.retro-mq{ display:block; background:black; color:lime; padding:7px; border:3px inset white; font-weight:bold; margin:0 auto 14px; max-width:440px; box-sizing:border-box; }
+.wrap{ background:#c0c0c0; color:black; border:5px ridge white; box-shadow:5px 5px 0 black; padding:14px; }
+.name{ color:black; }
+.name small{ color:#333; }
+#board{ border:5px ridge white; border-radius:0; box-shadow:4px 4px 0 black; }
+.sq.sel{ box-shadow:inset 0 0 0 100px rgba(255,255,0,.6); }
+#status{ background:black; color:lime; border:3px inset white; font-weight:bold; }
+.bubble{ background:#ffff99; color:black; border:3px outset white; border-radius:0; }
+.bubble::before{ border-bottom-color:#ffff99; }
+.cool{ color:black; background:#ffff99; border:2px inset white; padding:4px; }
+.rules{ color:black; }
+button, .btns select{ background:#c0c0c0 !important; color:black !important; border:3px outset #eee !important; border-radius:0 !important; font-weight:bold; font-family:inherit; }
+button:active{ border-style:inset !important; }
+button:hover{ background:#ff99ff !important; }
+#resign, #switch, #spec, #sharebtn{ background:#c0c0c0 !important; }
+button:disabled{ opacity:.5; }
+.btns select{ background:white !important; color:black !important; border:2px inset #888 !important; }
+.av{ border:3px ridge white; border-radius:0 !important; }
+.share textarea{ background:white; color:black; border:2px inset #888; border-radius:0; }
+.sharemsg{ color:blue; font-weight:bold; }
+.solbox{ background:#c0c0c0; color:black; border:5px ridge white; border-radius:0; box-shadow:5px 5px 0 black; }
+/* Solomon's custom board: image tiles for the squares, the dark squares tinted blue */
+#board.solboard .sq.l{ background:url(images/solomon_light.jpg) center/cover; }
+#board.solboard .sq.d{ background:#1f3a66 url(images/solomon_dark.jpg) center/cover; background-blend-mode:multiply; }
+</style>
+</head>
+<body>
+<marquee class="retro-mq" scrollamount="6">★ WELCOME TO ALLES'S CHESS BOTS!!! ★ PICK AN OPPONENT AND PREPARE TO GET DESTROYED ★</marquee>
+<div class="wrap">
+  <div class="name tall"><span class="who"><span class="avwrap" id="solav"><i class="av" data-k="b" style="background-image:url(images/img_001.jpg)"></i><b class="crit-t">CRITICAL</b></span><span id="topname">Solomon</span> <small id="solside">(Black)</small></span><small id="topsub">engine · searches 3 moves ahead</small></div>
+  <div class="bubble" id="bubble"></div>
+  <div id="board"></div>
+  <div class="name tall up"><span class="who"><span class="avwrap" id="mineav"><i class="av" data-k="w" title="Tap to change photo">🎮</i><b class="crit-t">CRITICAL</b></span><span id="minename">Alles</span> <small id="mineside">(White)</small></span><small id="minesub">you</small></div>
+  <div class="bubble" id="bubble2" style="display:none"></div>
+  <div id="status"></div>
+  <div class="rules" id="rules" style="display:none"></div>
+  <div class="cool" id="cool" style="display:none"></div>
+  <div class="solpop" id="solpromo" style="display:none"><div class="solbox"><b>Promote to</b>
+    <div class="btns"><button id="pq">&#9819; Queen</button><button id="pr">&#9820; Rook</button><button id="pcancel">Cancel</button></div></div></div>
+  <div class="solpop" id="solknight" style="display:none"><div class="solbox"><b>Make this pawn a knight?</b>
+    <div class="btns"><button id="kyes">Make knight</button><button id="kno">Ignore</button></div></div></div>
+  <div class="share" id="share" style="display:none">
+    <textarea id="sharetxt" rows="4" spellcheck="false" placeholder="Paste moves here to load a game"></textarea>
+    <div class="btns"><button id="sharecopy">Copy moves</button><button id="shareload">Load moves</button></div>
+    <div class="sharemsg" id="sharemsg"></div>
+  </div>
+  <div class="btns"><select id="botsel" aria-label="Opponent"></select><button id="new">New game</button><button id="resign">Resign</button><button id="switch">Switch sides</button><button id="sharebtn">Share</button><button id="spec">Let Solomon play</button></div>
+</div>
+<script>
+/*
+ * Copyright (c) 2020, Jeff Hlywa (jhlywa@gmail.com)
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice,
+ *    this list of conditions and the following disclaimer.
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ *    this list of conditions and the following disclaimer in the documentation
+ *    and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ * ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE
+ * LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ *
+ *----------------------------------------------------------------------------*/
+
+/* minified license below  */
+
+/* @license
+ * Copyright (c) 2018, Jeff Hlywa (jhlywa@gmail.com)
+ * Released under the BSD license
+ * https://github.com/jhlywa/chess.js/blob/master/LICENSE
+ */
+
+var Chess = function(fen) {
+  var BLACK = 'b'
+  var WHITE = 'w'
+
+  var EMPTY = -1
+
+  var PAWN = 'p'
+  var KNIGHT = 'n'
+  var BISHOP = 'b'
+  var ROOK = 'r'
+  var QUEEN = 'q'
+  var KING = 'k'
+
+  var SYMBOLS = 'pnbrqkPNBRQK'
+
+  var DEFAULT_POSITION =
+    'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+
+  var POSSIBLE_RESULTS = ['1-0', '0-1', '1/2-1/2', '*']
+
+  var PAWN_OFFSETS = {
+    b: [16, 32, 17, 15],
+    w: [-16, -32, -17, -15]
+  }
+
+  var PIECE_OFFSETS = {
+    n: [-18, -33, -31, -14, 18, 33, 31, 14],
+    b: [-17, -15, 17, 15],
+    r: [-16, 1, 16, -1],
+    q: [-17, -16, -15, 1, 17, 16, 15, -1],
+    k: [-17, -16, -15, 1, 17, 16, 15, -1]
+  }
+
+  // prettier-ignore
+  var ATTACKS = [
+    20, 0, 0, 0, 0, 0, 0, 24,  0, 0, 0, 0, 0, 0,20, 0,
+     0,20, 0, 0, 0, 0, 0, 24,  0, 0, 0, 0, 0,20, 0, 0,
+     0, 0,20, 0, 0, 0, 0, 24,  0, 0, 0, 0,20, 0, 0, 0,
+     0, 0, 0,20, 0, 0, 0, 24,  0, 0, 0,20, 0, 0, 0, 0,
+     0, 0, 0, 0,20, 0, 0, 24,  0, 0,20, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0,20, 2, 24,  2,20, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 2,53, 56, 53, 2, 0, 0, 0, 0, 0, 0,
+    24,24,24,24,24,24,56,  0, 56,24,24,24,24,24,24, 0,
+     0, 0, 0, 0, 0, 2,53, 56, 53, 2, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0,20, 2, 24,  2,20, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0,20, 0, 0, 24,  0, 0,20, 0, 0, 0, 0, 0,
+     0, 0, 0,20, 0, 0, 0, 24,  0, 0, 0,20, 0, 0, 0, 0,
+     0, 0,20, 0, 0, 0, 0, 24,  0, 0, 0, 0,20, 0, 0, 0,
+     0,20, 0, 0, 0, 0, 0, 24,  0, 0, 0, 0, 0,20, 0, 0,
+    20, 0, 0, 0, 0, 0, 0, 24,  0, 0, 0, 0, 0, 0,20
+  ];
+
+  // prettier-ignore
+  var RAYS = [
+     17,  0,  0,  0,  0,  0,  0, 16,  0,  0,  0,  0,  0,  0, 15, 0,
+      0, 17,  0,  0,  0,  0,  0, 16,  0,  0,  0,  0,  0, 15,  0, 0,
+      0,  0, 17,  0,  0,  0,  0, 16,  0,  0,  0,  0, 15,  0,  0, 0,
+      0,  0,  0, 17,  0,  0,  0, 16,  0,  0,  0, 15,  0,  0,  0, 0,
+      0,  0,  0,  0, 17,  0,  0, 16,  0,  0, 15,  0,  0,  0,  0, 0,
+      0,  0,  0,  0,  0, 17,  0, 16,  0, 15,  0,  0,  0,  0,  0, 0,
+      0,  0,  0,  0,  0,  0, 17, 16, 15,  0,  0,  0,  0,  0,  0, 0,
+      1,  1,  1,  1,  1,  1,  1,  0, -1, -1,  -1,-1, -1, -1, -1, 0,
+      0,  0,  0,  0,  0,  0,-15,-16,-17,  0,  0,  0,  0,  0,  0, 0,
+      0,  0,  0,  0,  0,-15,  0,-16,  0,-17,  0,  0,  0,  0,  0, 0,
+      0,  0,  0,  0,-15,  0,  0,-16,  0,  0,-17,  0,  0,  0,  0, 0,
+      0,  0,  0,-15,  0,  0,  0,-16,  0,  0,  0,-17,  0,  0,  0, 0,
+      0,  0,-15,  0,  0,  0,  0,-16,  0,  0,  0,  0,-17,  0,  0, 0,
+      0,-15,  0,  0,  0,  0,  0,-16,  0,  0,  0,  0,  0,-17,  0, 0,
+    -15,  0,  0,  0,  0,  0,  0,-16,  0,  0,  0,  0,  0,  0,-17
+  ];
+
+  var SHIFTS = { p: 0, n: 1, b: 2, r: 3, q: 4, k: 5 }
+
+  var FLAGS = {
+    NORMAL: 'n',
+    CAPTURE: 'c',
+    BIG_PAWN: 'b',
+    EP_CAPTURE: 'e',
+    PROMOTION: 'p',
+    KSIDE_CASTLE: 'k',
+    QSIDE_CASTLE: 'q'
+  }
+
+  var BITS = {
+    NORMAL: 1,
+    CAPTURE: 2,
+    BIG_PAWN: 4,
+    EP_CAPTURE: 8,
+    PROMOTION: 16,
+    KSIDE_CASTLE: 32,
+    QSIDE_CASTLE: 64
+  }
+
+  var RANK_1 = 7
+  var RANK_2 = 6
+  var RANK_3 = 5
+  var RANK_4 = 4
+  var RANK_5 = 3
+  var RANK_6 = 2
+  var RANK_7 = 1
+  var RANK_8 = 0
+
+  // prettier-ignore
+  var SQUARES = {
+    a8:   0, b8:   1, c8:   2, d8:   3, e8:   4, f8:   5, g8:   6, h8:   7,
+    a7:  16, b7:  17, c7:  18, d7:  19, e7:  20, f7:  21, g7:  22, h7:  23,
+    a6:  32, b6:  33, c6:  34, d6:  35, e6:  36, f6:  37, g6:  38, h6:  39,
+    a5:  48, b5:  49, c5:  50, d5:  51, e5:  52, f5:  53, g5:  54, h5:  55,
+    a4:  64, b4:  65, c4:  66, d4:  67, e4:  68, f4:  69, g4:  70, h4:  71,
+    a3:  80, b3:  81, c3:  82, d3:  83, e3:  84, f3:  85, g3:  86, h3:  87,
+    a2:  96, b2:  97, c2:  98, d2:  99, e2: 100, f2: 101, g2: 102, h2: 103,
+    a1: 112, b1: 113, c1: 114, d1: 115, e1: 116, f1: 117, g1: 118, h1: 119
+  };
+
+  var ROOKS = {
+    w: [
+      { square: SQUARES.a1, flag: BITS.QSIDE_CASTLE },
+      { square: SQUARES.h1, flag: BITS.KSIDE_CASTLE }
+    ],
+    b: [
+      { square: SQUARES.a8, flag: BITS.QSIDE_CASTLE },
+      { square: SQUARES.h8, flag: BITS.KSIDE_CASTLE }
+    ]
+  }
+
+  var board = new Array(128)
+  var kings = { w: EMPTY, b: EMPTY }
+  var turn = WHITE
+  var castling = { w: 0, b: 0 }
+  var ep_square = EMPTY
+  var half_moves = 0
+  var move_number = 1
+  var history = []
+  var header = {}
+
+  /* if the user passes in a fen string, load it, else default to
+   * starting position
+   */
+  if (typeof fen === 'undefined') {
+    load(DEFAULT_POSITION)
+  } else {
+    load(fen)
+  }
+
+  function clear(keep_headers) {
+    if (typeof keep_headers === 'undefined') {
+      keep_headers = false
+    }
+
+    board = new Array(128)
+    kings = { w: EMPTY, b: EMPTY }
+    turn = WHITE
+    castling = { w: 0, b: 0 }
+    ep_square = EMPTY
+    half_moves = 0
+    move_number = 1
+    history = []
+    if (!keep_headers) header = {}
+    update_setup(generate_fen())
+  }
+
+  function reset() {
+    load(DEFAULT_POSITION)
+  }
+
+  function load(fen, keep_headers) {
+    if (typeof keep_headers === 'undefined') {
+      keep_headers = false
+    }
+
+    var tokens = fen.split(/\s+/)
+    var position = tokens[0]
+    var square = 0
+
+    if (!validate_fen(fen).valid) {
+      return false
+    }
+
+    clear(keep_headers)
+
+    for (var i = 0; i < position.length; i++) {
+      var piece = position.charAt(i)
+
+      if (piece === '/') {
+        square += 8
+      } else if (is_digit(piece)) {
+        square += parseInt(piece, 10)
+      } else {
+        var color = piece < 'a' ? WHITE : BLACK
+        put({ type: piece.toLowerCase(), color: color }, algebraic(square))
+        square++
+      }
+    }
+
+    turn = tokens[1]
+
+    if (tokens[2].indexOf('K') > -1) {
+      castling.w |= BITS.KSIDE_CASTLE
+    }
+    if (tokens[2].indexOf('Q') > -1) {
+      castling.w |= BITS.QSIDE_CASTLE
+    }
+    if (tokens[2].indexOf('k') > -1) {
+      castling.b |= BITS.KSIDE_CASTLE
+    }
+    if (tokens[2].indexOf('q') > -1) {
+      castling.b |= BITS.QSIDE_CASTLE
+    }
+
+    ep_square = tokens[3] === '-' ? EMPTY : SQUARES[tokens[3]]
+    half_moves = parseInt(tokens[4], 10)
+    move_number = parseInt(tokens[5], 10)
+
+    update_setup(generate_fen())
+
+    return true
+  }
+
+  /* TODO: this function is pretty much crap - it validates structure but
+   * completely ignores content (e.g. doesn't verify that each side has a king)
+   * ... we should rewrite this, and ditch the silly error_number field while
+   * we're at it
+   */
+  function validate_fen(fen) {
+    var errors = {
+      0: 'No errors.',
+      1: 'FEN string must contain six space-delimited fields.',
+      2: '6th field (move number) must be a positive integer.',
+      3: '5th field (half move counter) must be a non-negative integer.',
+      4: '4th field (en-passant square) is invalid.',
+      5: '3rd field (castling availability) is invalid.',
+      6: '2nd field (side to move) is invalid.',
+      7: "1st field (piece positions) does not contain 8 '/'-delimited rows.",
+      8: '1st field (piece positions) is invalid [consecutive numbers].',
+      9: '1st field (piece positions) is invalid [invalid piece].',
+      10: '1st field (piece positions) is invalid [row too large].',
+      11: 'Illegal en-passant square'
+    }
+
+    /* 1st criterion: 6 space-seperated fields? */
+    var tokens = fen.split(/\s+/)
+    if (tokens.length !== 6) {
+      return { valid: false, error_number: 1, error: errors[1] }
+    }
+
+    /* 2nd criterion: move number field is a integer value > 0? */
+    if (isNaN(tokens[5]) || parseInt(tokens[5], 10) <= 0) {
+      return { valid: false, error_number: 2, error: errors[2] }
+    }
+
+    /* 3rd criterion: half move counter is an integer >= 0? */
+    if (isNaN(tokens[4]) || parseInt(tokens[4], 10) < 0) {
+      return { valid: false, error_number: 3, error: errors[3] }
+    }
+
+    /* 4th criterion: 4th field is a valid e.p.-string? */
+    if (!/^(-|[abcdefgh][36])$/.test(tokens[3])) {
+      return { valid: false, error_number: 4, error: errors[4] }
+    }
+
+    /* 5th criterion: 3th field is a valid castle-string? */
+    if (!/^(KQ?k?q?|Qk?q?|kq?|q|-)$/.test(tokens[2])) {
+      return { valid: false, error_number: 5, error: errors[5] }
+    }
+
+    /* 6th criterion: 2nd field is "w" (white) or "b" (black)? */
+    if (!/^(w|b)$/.test(tokens[1])) {
+      return { valid: false, error_number: 6, error: errors[6] }
+    }
+
+    /* 7th criterion: 1st field contains 8 rows? */
+    var rows = tokens[0].split('/')
+    if (rows.length !== 8) {
+      return { valid: false, error_number: 7, error: errors[7] }
+    }
+
+    /* 8th criterion: every row is valid? */
+    for (var i = 0; i < rows.length; i++) {
+      /* check for right sum of fields AND not two numbers in succession */
+      var sum_fields = 0
+      var previous_was_number = false
+
+      for (var k = 0; k < rows[i].length; k++) {
+        if (!isNaN(rows[i][k])) {
+          if (previous_was_number) {
+            return { valid: false, error_number: 8, error: errors[8] }
+          }
+          sum_fields += parseInt(rows[i][k], 10)
+          previous_was_number = true
+        } else {
+          if (!/^[prnbqkPRNBQK]$/.test(rows[i][k])) {
+            return { valid: false, error_number: 9, error: errors[9] }
+          }
+          sum_fields += 1
+          previous_was_number = false
+        }
+      }
+      if (sum_fields !== 8) {
+        return { valid: false, error_number: 10, error: errors[10] }
+      }
+    }
+
+    if (
+      (tokens[3][1] == '3' && tokens[1] == 'w') ||
+      (tokens[3][1] == '6' && tokens[1] == 'b')
+    ) {
+      return { valid: false, error_number: 11, error: errors[11] }
+    }
+
+    /* everything's okay! */
+    return { valid: true, error_number: 0, error: errors[0] }
+  }
+
+  function generate_fen() {
+    var empty = 0
+    var fen = ''
+
+    for (var i = SQUARES.a8; i <= SQUARES.h1; i++) {
+      if (board[i] == null) {
+        empty++
+      } else {
+        if (empty > 0) {
+          fen += empty
+          empty = 0
+        }
+        var color = board[i].color
+        var piece = board[i].type
+
+        fen += color === WHITE ? piece.toUpperCase() : piece.toLowerCase()
+      }
+
+      if ((i + 1) & 0x88) {
+        if (empty > 0) {
+          fen += empty
+        }
+
+        if (i !== SQUARES.h1) {
+          fen += '/'
+        }
+
+        empty = 0
+        i += 8
+      }
+    }
+
+    var cflags = ''
+    if (castling[WHITE] & BITS.KSIDE_CASTLE) {
+      cflags += 'K'
+    }
+    if (castling[WHITE] & BITS.QSIDE_CASTLE) {
+      cflags += 'Q'
+    }
+    if (castling[BLACK] & BITS.KSIDE_CASTLE) {
+      cflags += 'k'
+    }
+    if (castling[BLACK] & BITS.QSIDE_CASTLE) {
+      cflags += 'q'
+    }
+
+    /* do we have an empty castling flag? */
+    cflags = cflags || '-'
+    var epflags = ep_square === EMPTY ? '-' : algebraic(ep_square)
+
+    return [fen, turn, cflags, epflags, half_moves, move_number].join(' ')
+  }
+
+  function set_header(args) {
+    for (var i = 0; i < args.length; i += 2) {
+      if (typeof args[i] === 'string' && typeof args[i + 1] === 'string') {
+        header[args[i]] = args[i + 1]
+      }
+    }
+    return header
+  }
+
+  /* called when the initial board setup is changed with put() or remove().
+   * modifies the SetUp and FEN properties of the header object.  if the FEN is
+   * equal to the default position, the SetUp and FEN are deleted
+   * the setup is only updated if history.length is zero, ie moves haven't been
+   * made.
+   */
+  function update_setup(fen) {
+    if (history.length > 0) return
+
+    if (fen !== DEFAULT_POSITION) {
+      header['SetUp'] = '1'
+      header['FEN'] = fen
+    } else {
+      delete header['SetUp']
+      delete header['FEN']
+    }
+  }
+
+  function get(square) {
+    var piece = board[SQUARES[square]]
+    return piece ? { type: piece.type, color: piece.color } : null
+  }
+
+  function put(piece, square) {
+    /* check for valid piece object */
+    if (!('type' in piece && 'color' in piece)) {
+      return false
+    }
+
+    /* check for piece */
+    if (SYMBOLS.indexOf(piece.type.toLowerCase()) === -1) {
+      return false
+    }
+
+    /* check for valid square */
+    if (!(square in SQUARES)) {
+      return false
+    }
+
+    var sq = SQUARES[square]
+
+    /* don't let the user place more than one king */
+    if (
+      piece.type == KING &&
+      !(kings[piece.color] == EMPTY || kings[piece.color] == sq)
+    ) {
+      return false
+    }
+
+    board[sq] = { type: piece.type, color: piece.color }
+    if (piece.type === KING) {
+      kings[piece.color] = sq
+    }
+
+    update_setup(generate_fen())
+
+    return true
+  }
+
+  function remove(square) {
+    var piece = get(square)
+    board[SQUARES[square]] = null
+    if (piece && piece.type === KING) {
+      kings[piece.color] = EMPTY
+    }
+
+    update_setup(generate_fen())
+
+    return piece
+  }
+
+  function build_move(board, from, to, flags, promotion) {
+    var move = {
+      color: turn,
+      from: from,
+      to: to,
+      flags: flags,
+      piece: board[from].type
+    }
+
+    if (promotion) {
+      move.flags |= BITS.PROMOTION
+      move.promotion = promotion
+    }
+
+    if (board[to]) {
+      move.captured = board[to].type
+    } else if (flags & BITS.EP_CAPTURE) {
+      move.captured = PAWN
+    }
+    return move
+  }
+
+  function generate_moves(options) {
+    function add_move(board, moves, from, to, flags) {
+      /* if pawn promotion */
+      if (
+        board[from].type === PAWN &&
+        (rank(to) === RANK_8 || rank(to) === RANK_1)
+      ) {
+        var pieces = [QUEEN, ROOK, BISHOP, KNIGHT]
+        for (var i = 0, len = pieces.length; i < len; i++) {
+          moves.push(build_move(board, from, to, flags, pieces[i]))
+        }
+      } else {
+        moves.push(build_move(board, from, to, flags))
+      }
+    }
+
+    var moves = []
+    var us = turn
+    var them = swap_color(us)
+    var second_rank = { b: RANK_7, w: RANK_2 }
+
+    var first_sq = SQUARES.a8
+    var last_sq = SQUARES.h1
+    var single_square = false
+
+    /* do we want legal moves? */
+    var legal =
+      typeof options !== 'undefined' && 'legal' in options
+        ? options.legal
+        : true
+
+    /* are we generating moves for a single square? */
+    if (typeof options !== 'undefined' && 'square' in options) {
+      if (options.square in SQUARES) {
+        first_sq = last_sq = SQUARES[options.square]
+        single_square = true
+      } else {
+        /* invalid square */
+        return []
+      }
+    }
+
+    for (var i = first_sq; i <= last_sq; i++) {
+      /* did we run off the end of the board */
+      if (i & 0x88) {
+        i += 7
+        continue
+      }
+
+      var piece = board[i]
+      if (piece == null || piece.color !== us) {
+        continue
+      }
+
+      if (piece.type === PAWN) {
+        /* single square, non-capturing */
+        var square = i + PAWN_OFFSETS[us][0]
+        if (board[square] == null) {
+          add_move(board, moves, i, square, BITS.NORMAL)
+
+          /* double square */
+          var square = i + PAWN_OFFSETS[us][1]
+          if (second_rank[us] === rank(i) && board[square] == null) {
+            add_move(board, moves, i, square, BITS.BIG_PAWN)
+          }
+        }
+
+        /* pawn captures */
+        for (j = 2; j < 4; j++) {
+          var square = i + PAWN_OFFSETS[us][j]
+          if (square & 0x88) continue
+
+          if (board[square] != null && board[square].color === them) {
+            add_move(board, moves, i, square, BITS.CAPTURE)
+          } else if (square === ep_square) {
+            add_move(board, moves, i, ep_square, BITS.EP_CAPTURE)
+          }
+        }
+      } else {
+        for (var j = 0, len = PIECE_OFFSETS[piece.type].length; j < len; j++) {
+          var offset = PIECE_OFFSETS[piece.type][j]
+          var square = i
+
+          while (true) {
+            square += offset
+            if (square & 0x88) break
+
+            if (board[square] == null) {
+              add_move(board, moves, i, square, BITS.NORMAL)
+            } else {
+              if (board[square].color === us) break
+              add_move(board, moves, i, square, BITS.CAPTURE)
+              break
+            }
+
+            /* break, if knight or king */
+            if (piece.type === 'n' || piece.type === 'k') break
+          }
+        }
+      }
+    }
+
+    /* check for castling if: a) we're generating all moves, or b) we're doing
+     * single square move generation on the king's square
+     */
+    if (!single_square || last_sq === kings[us]) {
+      /* king-side castling */
+      if (castling[us] & BITS.KSIDE_CASTLE) {
+        var castling_from = kings[us]
+        var castling_to = castling_from + 2
+
+        if (
+          board[castling_from + 1] == null &&
+          board[castling_to] == null &&
+          !attacked(them, kings[us]) &&
+          !attacked(them, castling_from + 1) &&
+          !attacked(them, castling_to)
+        ) {
+          add_move(board, moves, kings[us], castling_to, BITS.KSIDE_CASTLE)
+        }
+      }
+
+      /* queen-side castling */
+      if (castling[us] & BITS.QSIDE_CASTLE) {
+        var castling_from = kings[us]
+        var castling_to = castling_from - 2
+
+        if (
+          board[castling_from - 1] == null &&
+          board[castling_from - 2] == null &&
+          board[castling_from - 3] == null &&
+          !attacked(them, kings[us]) &&
+          !attacked(them, castling_from - 1) &&
+          !attacked(them, castling_to)
+        ) {
+          add_move(board, moves, kings[us], castling_to, BITS.QSIDE_CASTLE)
+        }
+      }
+    }
+
+    /* return all pseudo-legal moves (this includes moves that allow the king
+     * to be captured)
+     */
+    if (!legal) {
+      return moves
+    }
+
+    /* filter out illegal moves */
+    var legal_moves = []
+    for (var i = 0, len = moves.length; i < len; i++) {
+      make_move(moves[i])
+      if (!king_attacked(us)) {
+        legal_moves.push(moves[i])
+      }
+      undo_move()
+    }
+
+    return legal_moves
+  }
+
+  /* convert a move from 0x88 coordinates to Standard Algebraic Notation
+   * (SAN)
+   *
+   * @param {boolean} sloppy Use the sloppy SAN generator to work around over
+   * disambiguation bugs in Fritz and Chessbase.  See below:
+   *
+   * r1bqkbnr/ppp2ppp/2n5/1B1pP3/4P3/8/PPPP2PP/RNBQK1NR b KQkq - 2 4
+   * 4. ... Nge7 is overly disambiguated because the knight on c6 is pinned
+   * 4. ... Ne7 is technically the valid SAN
+   */
+  function move_to_san(move, sloppy) {
+    var output = ''
+
+    if (move.flags & BITS.KSIDE_CASTLE) {
+      output = 'O-O'
+    } else if (move.flags & BITS.QSIDE_CASTLE) {
+      output = 'O-O-O'
+    } else {
+      var disambiguator = get_disambiguator(move, sloppy)
+
+      if (move.piece !== PAWN) {
+        output += move.piece.toUpperCase() + disambiguator
+      }
+
+      if (move.flags & (BITS.CAPTURE | BITS.EP_CAPTURE)) {
+        if (move.piece === PAWN) {
+          output += algebraic(move.from)[0]
+        }
+        output += 'x'
+      }
+
+      output += algebraic(move.to)
+
+      if (move.flags & BITS.PROMOTION) {
+        output += '=' + move.promotion.toUpperCase()
+      }
+    }
+
+    make_move(move)
+    if (in_check()) {
+      if (in_checkmate()) {
+        output += '#'
+      } else {
+        output += '+'
+      }
+    }
+    undo_move()
+
+    return output
+  }
+
+  // parses all of the decorators out of a SAN string
+  function stripped_san(move) {
+    return move.replace(/=/, '').replace(/[+#]?[?!]*$/, '')
+  }
+
+  function attacked(color, square) {
+    for (var i = SQUARES.a8; i <= SQUARES.h1; i++) {
+      /* did we run off the end of the board */
+      if (i & 0x88) {
+        i += 7
+        continue
+      }
+
+      /* if empty square or wrong color */
+      if (board[i] == null || board[i].color !== color) continue
+
+      var piece = board[i]
+      var difference = i - square
+      var index = difference + 119
+
+      if (ATTACKS[index] & (1 << SHIFTS[piece.type])) {
+        if (piece.type === PAWN) {
+          if (difference > 0) {
+            if (piece.color === WHITE) return true
+          } else {
+            if (piece.color === BLACK) return true
+          }
+          continue
+        }
+
+        /* if the piece is a knight or a king */
+        if (piece.type === 'n' || piece.type === 'k') return true
+
+        var offset = RAYS[index]
+        var j = i + offset
+
+        var blocked = false
+        while (j !== square) {
+          if (board[j] != null) {
+            blocked = true
+            break
+          }
+          j += offset
+        }
+
+        if (!blocked) return true
+      }
+    }
+
+    return false
+  }
+
+  function king_attacked(color) {
+    return attacked(swap_color(color), kings[color])
+  }
+
+  function in_check() {
+    return king_attacked(turn)
+  }
+
+  function in_checkmate() {
+    return in_check() && generate_moves().length === 0
+  }
+
+  function in_stalemate() {
+    return !in_check() && generate_moves().length === 0
+  }
+
+  function insufficient_material() {
+    var pieces = {}
+    var bishops = []
+    var num_pieces = 0
+    var sq_color = 0
+
+    for (var i = SQUARES.a8; i <= SQUARES.h1; i++) {
+      sq_color = (sq_color + 1) % 2
+      if (i & 0x88) {
+        i += 7
+        continue
+      }
+
+      var piece = board[i]
+      if (piece) {
+        pieces[piece.type] = piece.type in pieces ? pieces[piece.type] + 1 : 1
+        if (piece.type === BISHOP) {
+          bishops.push(sq_color)
+        }
+        num_pieces++
+      }
+    }
+
+    /* k vs. k */
+    if (num_pieces === 2) {
+      return true
+    } else if (
+      /* k vs. kn .... or .... k vs. kb */
+      num_pieces === 3 &&
+      (pieces[BISHOP] === 1 || pieces[KNIGHT] === 1)
+    ) {
+      return true
+    } else if (num_pieces === pieces[BISHOP] + 2) {
+      /* kb vs. kb where any number of bishops are all on the same color */
+      var sum = 0
+      var len = bishops.length
+      for (var i = 0; i < len; i++) {
+        sum += bishops[i]
+      }
+      if (sum === 0 || sum === len) {
+        return true
+      }
+    }
+
+    return false
+  }
+
+  function in_threefold_repetition() {
+    /* TODO: while this function is fine for casual use, a better
+     * implementation would use a Zobrist key (instead of FEN). the
+     * Zobrist key would be maintained in the make_move/undo_move functions,
+     * avoiding the costly that we do below.
+     */
+    var moves = []
+    var positions = {}
+    var repetition = false
+
+    while (true) {
+      var move = undo_move()
+      if (!move) break
+      moves.push(move)
+    }
+
+    while (true) {
+      /* remove the last two fields in the FEN string, they're not needed
+       * when checking for draw by rep */
+      var fen = generate_fen()
+        .split(' ')
+        .slice(0, 4)
+        .join(' ')
+
+      /* has the position occurred three or move times */
+      positions[fen] = fen in positions ? positions[fen] + 1 : 1
+      if (positions[fen] >= 3) {
+        repetition = true
+      }
+
+      if (!moves.length) {
+        break
+      }
+      make_move(moves.pop())
+    }
+
+    return repetition
+  }
+
+  function push(move) {
+    history.push({
+      move: move,
+      kings: { b: kings.b, w: kings.w },
+      turn: turn,
+      castling: { b: castling.b, w: castling.w },
+      ep_square: ep_square,
+      half_moves: half_moves,
+      move_number: move_number
+    })
+  }
+
+  function make_move(move) {
+    var us = turn
+    var them = swap_color(us)
+    push(move)
+
+    board[move.to] = board[move.from]
+    board[move.from] = null
+
+    /* if ep capture, remove the captured pawn */
+    if (move.flags & BITS.EP_CAPTURE) {
+      if (turn === BLACK) {
+        board[move.to - 16] = null
+      } else {
+        board[move.to + 16] = null
+      }
+    }
+
+    /* if pawn promotion, replace with new piece */
+    if (move.flags & BITS.PROMOTION) {
+      board[move.to] = { type: move.promotion, color: us }
+    }
+
+    /* if we moved the king */
+    if (board[move.to].type === KING) {
+      kings[board[move.to].color] = move.to
+
+      /* if we castled, move the rook next to the king */
+      if (move.flags & BITS.KSIDE_CASTLE) {
+        var castling_to = move.to - 1
+        var castling_from = move.to + 1
+        board[castling_to] = board[castling_from]
+        board[castling_from] = null
+      } else if (move.flags & BITS.QSIDE_CASTLE) {
+        var castling_to = move.to + 1
+        var castling_from = move.to - 2
+        board[castling_to] = board[castling_from]
+        board[castling_from] = null
+      }
+
+      /* turn off castling */
+      castling[us] = ''
+    }
+
+    /* turn off castling if we move a rook */
+    if (castling[us]) {
+      for (var i = 0, len = ROOKS[us].length; i < len; i++) {
+        if (
+          move.from === ROOKS[us][i].square &&
+          castling[us] & ROOKS[us][i].flag
+        ) {
+          castling[us] ^= ROOKS[us][i].flag
+          break
+        }
+      }
+    }
+
+    /* turn off castling if we capture a rook */
+    if (castling[them]) {
+      for (var i = 0, len = ROOKS[them].length; i < len; i++) {
+        if (
+          move.to === ROOKS[them][i].square &&
+          castling[them] & ROOKS[them][i].flag
+        ) {
+          castling[them] ^= ROOKS[them][i].flag
+          break
+        }
+      }
+    }
+
+    /* if big pawn move, update the en passant square */
+    if (move.flags & BITS.BIG_PAWN) {
+      if (turn === 'b') {
+        ep_square = move.to - 16
+      } else {
+        ep_square = move.to + 16
+      }
+    } else {
+      ep_square = EMPTY
+    }
+
+    /* reset the 50 move counter if a pawn is moved or a piece is captured */
+    if (move.piece === PAWN) {
+      half_moves = 0
+    } else if (move.flags & (BITS.CAPTURE | BITS.EP_CAPTURE)) {
+      half_moves = 0
+    } else {
+      half_moves++
+    }
+
+    if (turn === BLACK) {
+      move_number++
+    }
+    turn = swap_color(turn)
+  }
+
+  function undo_move() {
+    var old = history.pop()
+    if (old == null) {
+      return null
+    }
+
+    var move = old.move
+    kings = old.kings
+    turn = old.turn
+    castling = old.castling
+    ep_square = old.ep_square
+    half_moves = old.half_moves
+    move_number = old.move_number
+
+    var us = turn
+    var them = swap_color(turn)
+
+    board[move.from] = board[move.to]
+    board[move.from].type = move.piece // to undo any promotions
+    board[move.to] = null
+
+    if (move.flags & BITS.CAPTURE) {
+      board[move.to] = { type: move.captured, color: them }
+    } else if (move.flags & BITS.EP_CAPTURE) {
+      var index
+      if (us === BLACK) {
+        index = move.to - 16
+      } else {
+        index = move.to + 16
+      }
+      board[index] = { type: PAWN, color: them }
+    }
+
+    if (move.flags & (BITS.KSIDE_CASTLE | BITS.QSIDE_CASTLE)) {
+      var castling_to, castling_from
+      if (move.flags & BITS.KSIDE_CASTLE) {
+        castling_to = move.to + 1
+        castling_from = move.to - 1
+      } else if (move.flags & BITS.QSIDE_CASTLE) {
+        castling_to = move.to - 2
+        castling_from = move.to + 1
+      }
+
+      board[castling_to] = board[castling_from]
+      board[castling_from] = null
+    }
+
+    return move
+  }
+
+  /* this function is used to uniquely identify ambiguous moves */
+  function get_disambiguator(move, sloppy) {
+    var moves = generate_moves({ legal: !sloppy })
+
+    var from = move.from
+    var to = move.to
+    var piece = move.piece
+
+    var ambiguities = 0
+    var same_rank = 0
+    var same_file = 0
+
+    for (var i = 0, len = moves.length; i < len; i++) {
+      var ambig_from = moves[i].from
+      var ambig_to = moves[i].to
+      var ambig_piece = moves[i].piece
+
+      /* if a move of the same piece type ends on the same to square, we'll
+       * need to add a disambiguator to the algebraic notation
+       */
+      if (piece === ambig_piece && from !== ambig_from && to === ambig_to) {
+        ambiguities++
+
+        if (rank(from) === rank(ambig_from)) {
+          same_rank++
+        }
+
+        if (file(from) === file(ambig_from)) {
+          same_file++
+        }
+      }
+    }
+
+    if (ambiguities > 0) {
+      /* if there exists a similar moving piece on the same rank and file as
+       * the move in question, use the square as the disambiguator
+       */
+      if (same_rank > 0 && same_file > 0) {
+        return algebraic(from)
+      } else if (same_file > 0) {
+        /* if the moving piece rests on the same file, use the rank symbol as the
+         * disambiguator
+         */
+        return algebraic(from).charAt(1)
+      } else {
+        /* else use the file symbol */
+        return algebraic(from).charAt(0)
+      }
+    }
+
+    return ''
+  }
+
+  function ascii() {
+    var s = '   +------------------------+\n'
+    for (var i = SQUARES.a8; i <= SQUARES.h1; i++) {
+      /* display the rank */
+      if (file(i) === 0) {
+        s += ' ' + '87654321'[rank(i)] + ' |'
+      }
+
+      /* empty piece */
+      if (board[i] == null) {
+        s += ' . '
+      } else {
+        var piece = board[i].type
+        var color = board[i].color
+        var symbol = color === WHITE ? piece.toUpperCase() : piece.toLowerCase()
+        s += ' ' + symbol + ' '
+      }
+
+      if ((i + 1) & 0x88) {
+        s += '|\n'
+        i += 8
+      }
+    }
+    s += '   +------------------------+\n'
+    s += '     a  b  c  d  e  f  g  h\n'
+
+    return s
+  }
+
+  // convert a move from Standard Algebraic Notation (SAN) to 0x88 coordinates
+  function move_from_san(move, sloppy) {
+    // strip off any move decorations: e.g Nf3+?!
+    var clean_move = stripped_san(move)
+
+    // if we're using the sloppy parser run a regex to grab piece, to, and from
+    // this should parse invalid SAN like: Pe2-e4, Rc1c4, Qf3xf7
+    if (sloppy) {
+      var matches = clean_move.match(
+        /([pnbrqkPNBRQK])?([a-h][1-8])x?-?([a-h][1-8])([qrbnQRBN])?/
+      )
+      if (matches) {
+        var piece = matches[1]
+        var from = matches[2]
+        var to = matches[3]
+        var promotion = matches[4]
+      }
+    }
+
+    var moves = generate_moves()
+    for (var i = 0, len = moves.length; i < len; i++) {
+      // try the strict parser first, then the sloppy parser if requested
+      // by the user
+      if (
+        clean_move === stripped_san(move_to_san(moves[i])) ||
+        (sloppy && clean_move === stripped_san(move_to_san(moves[i], true)))
+      ) {
+        return moves[i]
+      } else {
+        if (
+          matches &&
+          (!piece || piece.toLowerCase() == moves[i].piece) &&
+          SQUARES[from] == moves[i].from &&
+          SQUARES[to] == moves[i].to &&
+          (!promotion || promotion.toLowerCase() == moves[i].promotion)
+        ) {
+          return moves[i]
+        }
+      }
+    }
+
+    return null
+  }
+
+  /*****************************************************************************
+   * UTILITY FUNCTIONS
+   ****************************************************************************/
+  function rank(i) {
+    return i >> 4
+  }
+
+  function file(i) {
+    return i & 15
+  }
+
+  function algebraic(i) {
+    var f = file(i),
+      r = rank(i)
+    return 'abcdefgh'.substring(f, f + 1) + '87654321'.substring(r, r + 1)
+  }
+
+  function swap_color(c) {
+    return c === WHITE ? BLACK : WHITE
+  }
+
+  function is_digit(c) {
+    return '0123456789'.indexOf(c) !== -1
+  }
+
+  /* pretty = external move object */
+  function make_pretty(ugly_move) {
+    var move = clone(ugly_move)
+    move.san = move_to_san(move, false)
+    move.to = algebraic(move.to)
+    move.from = algebraic(move.from)
+
+    var flags = ''
+
+    for (var flag in BITS) {
+      if (BITS[flag] & move.flags) {
+        flags += FLAGS[flag]
+      }
+    }
+    move.flags = flags
+
+    return move
+  }
+
+  function clone(obj) {
+    var dupe = obj instanceof Array ? [] : {}
+
+    for (var property in obj) {
+      if (typeof property === 'object') {
+        dupe[property] = clone(obj[property])
+      } else {
+        dupe[property] = obj[property]
+      }
+    }
+
+    return dupe
+  }
+
+  function trim(str) {
+    return str.replace(/^\s+|\s+$/g, '')
+  }
+
+  /*****************************************************************************
+   * DEBUGGING UTILITIES
+   ****************************************************************************/
+  function perft(depth) {
+    var moves = generate_moves({ legal: false })
+    var nodes = 0
+    var color = turn
+
+    for (var i = 0, len = moves.length; i < len; i++) {
+      make_move(moves[i])
+      if (!king_attacked(color)) {
+        if (depth - 1 > 0) {
+          var child_nodes = perft(depth - 1)
+          nodes += child_nodes
+        } else {
+          nodes++
+        }
+      }
+      undo_move()
+    }
+
+    return nodes
+  }
+
+  return {
+    /***************************************************************************
+     * PUBLIC CONSTANTS (is there a better way to do this?)
+     **************************************************************************/
+    WHITE: WHITE,
+    BLACK: BLACK,
+    PAWN: PAWN,
+    KNIGHT: KNIGHT,
+    BISHOP: BISHOP,
+    ROOK: ROOK,
+    QUEEN: QUEEN,
+    KING: KING,
+    SQUARES: (function() {
+      /* from the ECMA-262 spec (section 12.6.4):
+       * "The mechanics of enumerating the properties ... is
+       * implementation dependent"
+       * so: for (var sq in SQUARES) { keys.push(sq); } might not be
+       * ordered correctly
+       */
+      var keys = []
+      for (var i = SQUARES.a8; i <= SQUARES.h1; i++) {
+        if (i & 0x88) {
+          i += 7
+          continue
+        }
+        keys.push(algebraic(i))
+      }
+      return keys
+    })(),
+    FLAGS: FLAGS,
+
+    /***************************************************************************
+     * PUBLIC API
+     **************************************************************************/
+    load: function(fen) {
+      return load(fen)
+    },
+
+    reset: function() {
+      return reset()
+    },
+
+    moves: function(options) {
+      /* The internal representation of a chess move is in 0x88 format, and
+       * not meant to be human-readable.  The code below converts the 0x88
+       * square coordinates to algebraic coordinates.  It also prunes an
+       * unnecessary move keys resulting from a verbose call.
+       */
+
+      var ugly_moves = generate_moves(options)
+      var moves = []
+
+      for (var i = 0, len = ugly_moves.length; i < len; i++) {
+        /* does the user want a full move object (most likely not), or just
+         * SAN
+         */
+        if (
+          typeof options !== 'undefined' &&
+          'verbose' in options &&
+          options.verbose
+        ) {
+          moves.push(make_pretty(ugly_moves[i]))
+        } else {
+          moves.push(move_to_san(ugly_moves[i], false))
+        }
+      }
+
+      return moves
+    },
+
+    in_check: function() {
+      return in_check()
+    },
+
+    in_checkmate: function() {
+      return in_checkmate()
+    },
+
+    in_stalemate: function() {
+      return in_stalemate()
+    },
+
+    in_draw: function() {
+      return (
+        half_moves >= 100 ||
+        in_stalemate() ||
+        insufficient_material() ||
+        in_threefold_repetition()
+      )
+    },
+
+    insufficient_material: function() {
+      return insufficient_material()
+    },
+
+    in_threefold_repetition: function() {
+      return in_threefold_repetition()
+    },
+
+    game_over: function() {
+      return (
+        half_moves >= 100 ||
+        in_checkmate() ||
+        in_stalemate() ||
+        insufficient_material() ||
+        in_threefold_repetition()
+      )
+    },
+
+    validate_fen: function(fen) {
+      return validate_fen(fen)
+    },
+
+    fen: function() {
+      return generate_fen()
+    },
+
+    board: function() {
+      var output = [],
+        row = []
+
+      for (var i = SQUARES.a8; i <= SQUARES.h1; i++) {
+        if (board[i] == null) {
+          row.push(null)
+        } else {
+          row.push({ type: board[i].type, color: board[i].color })
+        }
+        if ((i + 1) & 0x88) {
+          output.push(row)
+          row = []
+          i += 8
+        }
+      }
+
+      return output
+    },
+
+    pgn: function(options) {
+      /* using the specification from http://www.chessclub.com/help/PGN-spec
+       * example for html usage: .pgn({ max_width: 72, newline_char: "<br />" })
+       */
+      var newline =
+        typeof options === 'object' && typeof options.newline_char === 'string'
+          ? options.newline_char
+          : '\n'
+      var max_width =
+        typeof options === 'object' && typeof options.max_width === 'number'
+          ? options.max_width
+          : 0
+      var result = []
+      var header_exists = false
+
+      /* add the PGN header headerrmation */
+      for (var i in header) {
+        /* TODO: order of enumerated properties in header object is not
+         * guaranteed, see ECMA-262 spec (section 12.6.4)
+         */
+        result.push('[' + i + ' "' + header[i] + '"]' + newline)
+        header_exists = true
+      }
+
+      if (header_exists && history.length) {
+        result.push(newline)
+      }
+
+      /* pop all of history onto reversed_history */
+      var reversed_history = []
+      while (history.length > 0) {
+        reversed_history.push(undo_move())
+      }
+
+      var moves = []
+      var move_string = ''
+
+      /* build the list of moves.  a move_string looks like: "3. e3 e6" */
+      while (reversed_history.length > 0) {
+        var move = reversed_history.pop()
+
+        /* if the position started with black to move, start PGN with 1. ... */
+        if (!history.length && move.color === 'b') {
+          move_string = move_number + '. ...'
+        } else if (move.color === 'w') {
+          /* store the previous generated move_string if we have one */
+          if (move_string.length) {
+            moves.push(move_string)
+          }
+          move_string = move_number + '.'
+        }
+
+        move_string = move_string + ' ' + move_to_san(move, false)
+        make_move(move)
+      }
+
+      /* are there any other leftover moves? */
+      if (move_string.length) {
+        moves.push(move_string)
+      }
+
+      /* is there a result? */
+      if (typeof header.Result !== 'undefined') {
+        moves.push(header.Result)
+      }
+
+      /* history should be back to what is was before we started generating PGN,
+       * so join together moves
+       */
+      if (max_width === 0) {
+        return result.join('') + moves.join(' ')
+      }
+
+      /* wrap the PGN output at max_width */
+      var current_width = 0
+      for (var i = 0; i < moves.length; i++) {
+        /* if the current move will push past max_width */
+        if (current_width + moves[i].length > max_width && i !== 0) {
+          /* don't end the line with whitespace */
+          if (result[result.length - 1] === ' ') {
+            result.pop()
+          }
+
+          result.push(newline)
+          current_width = 0
+        } else if (i !== 0) {
+          result.push(' ')
+          current_width++
+        }
+        result.push(moves[i])
+        current_width += moves[i].length
+      }
+
+      return result.join('')
+    },
+
+    load_pgn: function(pgn, options) {
+      // allow the user to specify the sloppy move parser to work around over
+      // disambiguation bugs in Fritz and Chessbase
+      var sloppy =
+        typeof options !== 'undefined' && 'sloppy' in options
+          ? options.sloppy
+          : false
+
+      function mask(str) {
+        return str.replace(/\\/g, '\\')
+      }
+
+      function has_keys(object) {
+        for (var key in object) {
+          return true
+        }
+        return false
+      }
+
+      function parse_pgn_header(header, options) {
+        var newline_char =
+          typeof options === 'object' &&
+          typeof options.newline_char === 'string'
+            ? options.newline_char
+            : '\r?\n'
+        var header_obj = {}
+        var headers = header.split(new RegExp(mask(newline_char)))
+        var key = ''
+        var value = ''
+
+        for (var i = 0; i < headers.length; i++) {
+          key = headers[i].replace(/^\[([A-Z][A-Za-z]*)\s.*\]$/, '$1')
+          value = headers[i].replace(/^\[[A-Za-z]+\s"(.*)"\]$/, '$1')
+          if (trim(key).length > 0) {
+            header_obj[key] = value
+          }
+        }
+
+        return header_obj
+      }
+
+      var newline_char =
+        typeof options === 'object' && typeof options.newline_char === 'string'
+          ? options.newline_char
+          : '\r?\n'
+
+      // RegExp to split header. Takes advantage of the fact that header and movetext
+      // will always have a blank line between them (ie, two newline_char's).
+      // With default newline_char, will equal: /^(\[((?:\r?\n)|.)*\])(?:\r?\n){2}/
+      var header_regex = new RegExp(
+        '^(\\[((?:' +
+          mask(newline_char) +
+          ')|.)*\\])' +
+          '(?:' +
+          mask(newline_char) +
+          '){2}'
+      )
+
+      // If no header given, begin with moves.
+      var header_string = header_regex.test(pgn)
+        ? header_regex.exec(pgn)[1]
+        : ''
+
+      // Put the board in the starting position
+      reset()
+
+      /* parse PGN header */
+      var headers = parse_pgn_header(header_string, options)
+      for (var key in headers) {
+        set_header([key, headers[key]])
+      }
+
+      /* load the starting position indicated by [Setup '1'] and
+       * [FEN position] */
+      if (headers['SetUp'] === '1') {
+        if (!('FEN' in headers && load(headers['FEN'], true))) {
+          // second argument to load: don't clear the headers
+          return false
+        }
+      }
+
+      /* delete header to get the moves */
+      var ms = pgn
+        .replace(header_string, '')
+        .replace(new RegExp(mask(newline_char), 'g'), ' ')
+
+      /* delete comments */
+      ms = ms.replace(/(\{[^}]+\})+?/g, '')
+
+      /* delete recursive annotation variations */
+      var rav_regex = /(\([^\(\)]+\))+?/g
+      while (rav_regex.test(ms)) {
+        ms = ms.replace(rav_regex, '')
+      }
+
+      /* delete move numbers */
+      ms = ms.replace(/\d+\.(\.\.)?/g, '')
+
+      /* delete ... indicating black to move */
+      ms = ms.replace(/\.\.\./g, '')
+
+      /* delete numeric annotation glyphs */
+      ms = ms.replace(/\$\d+/g, '')
+
+      /* trim and get array of moves */
+      var moves = trim(ms).split(new RegExp(/\s+/))
+
+      /* delete empty entries */
+      moves = moves
+        .join(',')
+        .replace(/,,+/g, ',')
+        .split(',')
+      var move = ''
+
+      for (var half_move = 0; half_move < moves.length - 1; half_move++) {
+        move = move_from_san(moves[half_move], sloppy)
+
+        /* move not possible! (don't clear the board to examine to show the
+         * latest valid position)
+         */
+        if (move == null) {
+          return false
+        } else {
+          make_move(move)
+        }
+      }
+
+      /* examine last move */
+      move = moves[moves.length - 1]
+      if (POSSIBLE_RESULTS.indexOf(move) > -1) {
+        if (has_keys(header) && typeof header.Result === 'undefined') {
+          set_header(['Result', move])
+        }
+      } else {
+        move = move_from_san(move, sloppy)
+        if (move == null) {
+          return false
+        } else {
+          make_move(move)
+        }
+      }
+      return true
+    },
+
+    header: function() {
+      return set_header(arguments)
+    },
+
+    ascii: function() {
+      return ascii()
+    },
+
+    turn: function() {
+      return turn
+    },
+
+    move: function(move, options) {
+      /* The move function can be called with in the following parameters:
+       *
+       * .move('Nxb7')      <- where 'move' is a case-sensitive SAN string
+       *
+       * .move({ from: 'h7', <- where the 'move' is a move object (additional
+       *         to :'h8',      fields are ignored)
+       *         promotion: 'q',
+       *      })
+       */
+
+      // allow the user to specify the sloppy move parser to work around over
+      // disambiguation bugs in Fritz and Chessbase
+      var sloppy =
+        typeof options !== 'undefined' && 'sloppy' in options
+          ? options.sloppy
+          : false
+
+      var move_obj = null
+
+      if (typeof move === 'string') {
+        move_obj = move_from_san(move, sloppy)
+      } else if (typeof move === 'object') {
+        var moves = generate_moves()
+
+        /* convert the pretty move object to an ugly move object */
+        for (var i = 0, len = moves.length; i < len; i++) {
+          if (
+            move.from === algebraic(moves[i].from) &&
+            move.to === algebraic(moves[i].to) &&
+            (!('promotion' in moves[i]) ||
+              move.promotion === moves[i].promotion)
+          ) {
+            move_obj = moves[i]
+            break
+          }
+        }
+      }
+
+      /* failed to find move */
+      if (!move_obj) {
+        return null
+      }
+
+      /* need to make a copy of move because we can't generate SAN after the
+       * move is made
+       */
+      var pretty_move = make_pretty(move_obj)
+
+      make_move(move_obj)
+
+      return pretty_move
+    },
+
+    undo: function() {
+      var move = undo_move()
+      return move ? make_pretty(move) : null
+    },
+
+    clear: function() {
+      return clear()
+    },
+
+    put: function(piece, square) {
+      return put(piece, square)
+    },
+
+    get: function(square) {
+      return get(square)
+    },
+
+    remove: function(square) {
+      return remove(square)
+    },
+
+    perft: function(depth) {
+      return perft(depth)
+    },
+
+    square_color: function(square) {
+      if (square in SQUARES) {
+        var sq_0x88 = SQUARES[square]
+        return (rank(sq_0x88) + file(sq_0x88)) % 2 === 0 ? 'light' : 'dark'
+      }
+
+      return null
+    },
+
+    history: function(options) {
+      var reversed_history = []
+      var move_history = []
+      var verbose =
+        typeof options !== 'undefined' &&
+        'verbose' in options &&
+        options.verbose
+
+      while (history.length > 0) {
+        reversed_history.push(undo_move())
+      }
+
+      while (reversed_history.length > 0) {
+        var move = reversed_history.pop()
+        if (verbose) {
+          move_history.push(make_pretty(move))
+        } else {
+          move_history.push(move_to_san(move))
+        }
+        make_move(move)
+      }
+
+      return move_history
+    }
+  }
+}
+
+/* export Chess object if using node or any other CommonJS compatible
+ * environment */
+if (typeof exports !== 'undefined') exports.Chess = Chess
+/* export Chess object for any RequireJS compatible environment */
+if (typeof define !== 'undefined')
+  define(function() {
+    return Chess
+  })
+
+window.Chess = Chess;
+</script>
+<script>
+// STEP 1: the game "brain" (chess.js knows the rules and legal moves)
+var game = new Chess(), sel = null, last = null, busy = false;
+var me = 'w', opp = 'b';   // your color and Solomon's; the Switch sides button swaps them
+var G = {k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+var VAL = {p:100,n:320,b:330,r:500,q:900,k:0};
+// Solomon's three faces: calm (default), confident (winning), stressed (losing)
+var CALM = null, LOSE = 'images/img_002.jpg', WIN = 'images/img_003.jpg';
+
+// SOLOMON'S LINES. Each key is a moment in the game; each list holds the things he can say then.
+// Add more lines to a list and he picks one at random. Replace the placeholders whenever you like.
+var LINES = {
+  start: [
+    "I was hoping that I could sit back and enjoy my day, but it looks like the Patrons are gonna need some adult supervision.",
+    "Too many people would abuse the Patron's gift. I can't let that power fall into the wrong hands.",
+    "Those with real strength don't need to show it.",
+    "I don't take this decision lightly.",
+    "I'm ready to do what needs to be done.",
+    "Winning always comes with sacrifice... and I'm ready to make mine.",
+    "I've been patient... it's time to make my move.",
+    "Time to show the children how it's done.",
+    "I have to be the one to do this.",
+    "I'm always three moves ahead."
+  ],
+  even:          ['[even] Placeholder: the game is back to equal.'],
+  winning:       ["Chess is the great equalizer."],
+  losing:        ['[losing] Placeholder: Solomon is behind and stressed.'],
+  playerCapture: ['[playerCapture] Placeholder: you captured one of his pieces.'],
+  solomonCapture:['[solomonCapture] Placeholder: he captured one of yours.'],
+  playerCheck:   ['[playerCheck] Placeholder: you put him in check.'],
+  solomonCheck:  ['[solomonCheck] Placeholder: he put you in check.'],
+  solomonWins:   [
+    "Kid, you've got a lot to learn.",
+    "You got to think farther ahead if ya wanna beat me.",
+    "You aren't gonna win.",
+    "There's a lot you can learn from losing to a master.",
+    "You thought this was gonna be easy, didn't you?",
+    "That was one bad gambit.",
+    "Hopefully, you can grow from this.",
+    "I don't go easy on people.",
+    "Everybody loses eventually.",
+    "There's always someone better than you."
+  ],
+  solomonLoses:  ['[solomonLoses] Placeholder: you checkmated him.'],
+  draw:          ['[draw] Placeholder: the game is a draw.'],
+  playerResigns: ['[playerResigns] Placeholder: you resigned.'],
+  solomonBishop: [
+    "See the bishop? The bishop's a subtle piece.",
+    "The bishop can do work if you let him.",
+    "I'll come at the problem from all kinds of angles.",
+    "This should keep them on their toes.",
+    "Might be time to call on the bishop.",
+    "I don’t just throw out turrets like McGinnis, I'm thoughtful in settin' up my defense.",
+    "Oh, you can always count on the bishop to get shit done.",
+    "The bishop works in harmony with the other pieces. It's all about using him to create opportunity.",
+    "They goin' sleep on the bishop? Hm! They're goin' get their ass kicked.",
+    "I'll set a trap for them.",
+    "Let's get that bishop moving.",
+    "Positionin' bishop.",
+    "Placin' bishop!",
+    "Setting bishop.",
+    "The bishop is about to put in work!",
+    "I have a plan for him.",
+    "I'm just gettin' started.",
+    "This is one move in a longer plan.",
+    "Oh, there's gonna be a payoff. Trust me.",
+    "Victories are won inch by inch."
+  ],
+  solomonKnight: [
+    "I like to wait for my opponent to make a mistake.",
+    "Eh, we'll survive whatever they throw at us.",
+    "We're gonna fight, but we're gonna fight smart.",
+    "Once you get a handle on how it moves, the knight is an essential piece.",
+    "Settin' knight!",
+    "Show them what you're made of!",
+    "We will outlast them.",
+    "We will stand resolute!"
+  ],
+  solomonQueen: [
+    "Doesn't matter if you're talking about a chess piece, your girlfriend, your wife, your daughter: You always protect the queen!",
+    "Alright. Let's put the pressure on them.",
+    "No one better disrespect the queen…",
+    "Alright, your majesty. I'm countin' on you.",
+    "The queen's goin' make her presence known.",
+    "Soon, the queen will arrive.",
+    "No one stands against the queen.",
+    "I got a few tricks up my sleeve.",
+    "The queen never lets me down.",
+    "I'm ready to make some big moves.",
+    "Here comes the queen.",
+    "Long may she reign."
+  ],
+  solomonTakesChecker: [
+    "You aren't ready to face me.",
+    "Stay away from me.",
+    "Allow me to teach you a lesson.",
+    "Tryin' to beat up an old man?",
+    "Rethink your life choices."
+  ],
+  solomonBishopCritical: [
+    "Settin' defenses!",
+    "I'll cover my angles.",
+    "I'll try to hold them off!",
+    "They're puttin' up a fight!",
+    "Oh, we'll see who wins…"
+  ],
+  solomonEscapesCheck: ['[solomonEscapesCheck] Placeholder: he got out of check.'],
+  solomonRook: [
+    "The rook is reliable dollars. You know what it's goin' do. You know it's gonna deliver, and anyone with half a brain knows: You can't leave the rook alone.",
+    "Now's not the time to be timid.",
+    "The rook moves strong and sure.",
+    "This piece will carve through their army.",
+    "Rooks out.",
+    "I'm on the attack.",
+    "They won't expect this.",
+    "I'll keep them on their toes.",
+    "Usin' rook!",
+    "Sendin' rook!",
+    "Let's see them deal with this.",
+    "I'm not afraid of you.",
+    "Openin' gambit.",
+    "Your move."
+  ],
+  solomonProtects: [
+    "I will offer my allies safe haven.",
+    "Everyone deserves protection.",
+    "It's okay to play defensively.",
+    "Sometimes, aggression is not the path to victory.",
+    "I look after my friends.",
+    "I gotcha back.",
+    "Don't worry. I gotchu.",
+    "We're in this together.",
+    "Trust me.",
+    "I'll keep you standin'."
+  ],
+  solomonTaken4: [
+    "You guys are so predictable!",
+    "I'll do what I have to to protect New York!",
+    "Losin' is good for ya! It builds grit!",
+    "Today is going to be a good day, I can feel it.",
+    "God, I love this city…"
+  ],
+  solomonTaken8: [
+    "They're really going to let me walk all over them, aren't they?",
+    "I don't know what people were nervous about. The Maelstrom is going great for me!",
+    "Don't get angry. It's only a game."
+  ],
+  solomonTaken12: [
+    "Lose with some dignity!",
+    "They keep fallin' for trap after trap!",
+    "We're not at the same level."
+  ],
+  botFumes: ['[botFumes] Placeholder: one of his pieces hit 100% heat.'],
+  botExplodes: ['[botExplodes] Placeholder: he detonated a piece.'],
+  playerExplodes: ['[playerExplodes] Placeholder: you detonated a piece.']
+};
+var prevMood = 'even', pendingSay = 'start', resigned = false, resignTimer = null, solTaken = {w:0,b:0}, spectate = false, specTimer = null, prevMoodB = 'even', pendingSayB = null, botSaved = null, soleSaid = {w:false,b:false}, thinkTimer = null;
+function say(key, id){
+  var arr = (bot.lines || LINES)[key]; if (!arr || !arr.length) return;
+  var b = document.getElementById(id || 'bubble');
+  var said = arr[Math.floor(Math.random()*arr.length)];
+  b.textContent = said;
+  chatLog.push({ply: game.history().length, who: id === 'bubble2' ? bot.name + ' II' : bot.name, text: said});
+  b.classList.add('show');
+  if (!playVoice(said)) playChat();
+}
+
+// SOUND EFFECTS. The stinger is stored inside the page as text and decoded into sound with the Web Audio API.
+var STINGER_B64 = 'audio/game/soundset/deadlock/first_blood.mp3';
+// Six short "message received" blips; one plays at random whenever Solomon says something
+var CHAT_B64 = [
+  'audio/game/soundset/deadlock/chat1.mp3',
+  'audio/game/soundset/deadlock/chat2.mp3',
+  'audio/game/soundset/deadlock/chat3.mp3',
+  'audio/game/soundset/deadlock/chat4.mp3',
+  'audio/game/soundset/deadlock/chat5.mp3',
+  'audio/game/soundset/deadlock/chat6.mp3'
+];
+// Plays when one of YOUR pieces is taken
+var DEATH_B64 = 'audio/game/soundset/deadlock/enemy_takes_piece.mp3';
+// Deadman Danny's overheat warnings: one plays at random when a piece's heat first reaches 70%
+var OVERHEAT_B64 = [
+  'audio/game/special/chimera/overheat_warning1.mp3',
+  'audio/game/special/chimera/overheat_warning2.mp3',
+  'audio/game/special/chimera/overheat_warning3.mp3'
+];
+// Deadman Danny's fuming sounds: one plays at random when a piece reaches 100% heat
+var FUME_B64 = [
+  'audio/game/special/chimera/overheat1.mp3',
+  'audio/game/special/chimera/overheat2.mp3',
+  'audio/game/special/chimera/overheat3.mp3'
+];
+// Deadman Danny's chimera boost sounds: one plays at random when an overheated piece moves
+var BOOST_B64 = [
+  'audio/game/special/chimera/overheat_piece_move1.mp3',
+  'audio/game/special/chimera/overheat_piece_move2.mp3',
+  'audio/game/special/chimera/overheat_piece_move3.mp3'
+];
+// Deadman Danny's launch sounds: one plays at random whenever a piece moves in his mode
+var LAUNCH_B64 = [
+  'audio/game/special/chimera/piece_move1.mp3',
+  'audio/game/special/chimera/piece_move2.mp3',
+  'audio/game/special/chimera/piece_move3.mp3'
+];
+// Solomon's bishop moves: one of five chessmaster piece sounds, at random
+var BISHOP_B64 = [
+  'audio/game/special/solomon/piece_move1.mp3',
+  'audio/game/special/solomon/piece_move2.mp3',
+  'audio/game/special/solomon/piece_move3.mp3',
+  'audio/game/special/solomon/piece_move4.mp3',
+  'audio/game/special/solomon/piece_move5.mp3'
+];
+// Solomon's bishop takes a piece: one of three hit sounds, at random
+var HIT_B64 = [
+  'audio/game/special/solomon/bishop_take_normal1.mp3',
+  'audio/game/special/solomon/bishop_take_normal2.mp3',
+  'audio/game/special/solomon/bishop_take_normal3.mp3'
+];
+var hitBufs = [], lastHit = -1;
+var bishopBufs = [], lastBishop = -1;
+var launchBufs = [], lastLaunch = -1;
+var boostBufs = [], lastBoost = -1;
+var fumeBufs = [], lastFume = -1;
+var overheatBufs = [], lastOverheat = -1;
+var deathBuf = null, deathSrc = null;
+// Plays when one of SOLOMON'S pieces is taken
+var KILL_B64 = 'audio/game/soundset/deadlock/take_enemy_piece.mp3';
+var killBuf = null, killSrc = null;
+// Match-intro songs, each played once: the King song when you're Black, the Mother song when you're White
+var MOTHER_B64 = 'audio/game/soundset/deadlock/game_start_as_white.mp3';
+var KING_B64 = 'audio/game/soundset/deadlock/game_start_as_black.mp3';
+// Pursuer's battle theme (Starvation): loops for the whole match instead of the colour intro
+var STARVE_B64 = 'audio/game/music/pursuerbattle.mp3';
+// Badware's battle theme (POLYMORPHIC): loops for the whole match
+var POLY_B64 = 'audio/game/music/badwarebattle.mp3';
+var polyBuf = null;
+// Harken's themes: calm, and rage (her rage theme plays while she's enraged)
+var HARKEN_CALM_B64 = 'audio/game/music/harkencalm.mp3';
+var HARKEN_RAGE_B64 = 'audio/game/music/harkenangry.mp3';
+var harkenCalmBuf = null, harkenRageBuf = null, harkenRage = 0, lastHarkenCheck = -1;
+var moveLog = [], chatLog = [];                 // every move of this game, for sharing
+// Deadman Danny's voice clips: the clip plays in place of the chat blip when he says that exact line
+var DANNY_VOICE = {   // line text -> clip file (in the audio/ folder next to this page)
+  "If you have never seen a skeleton soar through the heavens on the wings of a soul powered jetpack, you, my friends, are in for the treat of a lifetime.": "audio/danny_voice_10.mp3",
+  "My friends, there is a war ravaging North Ixia… and while we all pray for peace, for the safety of our countrymen in South Ixia we must prepare for war. To that end, I say: what better way to protect the 52nd state than with the Chimera Mark 1?": "audio/danny_voice_08.mp3",
+  "My friend, you look like you're in need of a skeleton with a jetpack. And not just any jetpack, the Fairfax Industries Chimera Mark 1.": "audio/danny_voice_01.mp3",
+  "At Fairfax Industries, we say \"All's Fair\", but that's not true, because with the Fairfax Chimera Mark 1, you have the advantage.": "audio/danny_voice_02.mp3",
+  "Some people look at me and say that I am a salesman, but that is not true. A salesman's job is to sell products; I am a prophet. A man blessed and cursed with the duty of showing you the future.": "audio/danny_voice_03.mp3",
+  "Today, Zephyrs make airship flight possible- but what if there was a better way?": "audio/danny_voice_04.mp3",
+  "Ladies and gentlemen, the demonstration that you are about to see is extremely dangerous.": "audio/danny_voice_05.mp3",
+  "Fairfax industries has always been the vanguard of occult technology, but today, visionary Maximilian Fairfax, and genius Margaret McGinnis have crafted the thing of military dreams. It is my honor, it is my privilege, and I daresay it is the highlight of my career to present to you: The Chimera Mark 1!": "audio/danny_voice_06.mp3",
+  "Deadman Danny, at your service.": "audio/danny_voice_07.mp3"
+};
+var voiceBufs = {};
+var starveBuf = null;
+var kingBuf = null, motherBuf = null, musicSrc = null, wantMusic = true;   // true at the start so the White song plays after your first tap
+var actx = null, stingerBuf = null, chatBufs = [], lastChat = -1, firstBlood = false;
+function decode(b64, cb){
+  if (b64.indexOf('audio/') === 0){                       // a sound file in the audio folder
+    fetch(b64).then(function(r){ return r.arrayBuffer(); }).then(function(ab){ actx.decodeAudioData(ab, cb, function(){}); }).catch(function(){});
+    return;
+  }
+  var bin = atob(b64), u = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  actx.decodeAudioData(u.buffer, cb, function(){});
+}
+function unlockAudio(){          // browsers only allow sound after you've tapped something, so this runs on your taps
+  if (actx){ if (actx.state === 'suspended') actx.resume(); return; }
+  try {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    decode(STINGER_B64, function(b){ stingerBuf = b; });
+    decode(DEATH_B64, function(b){ deathBuf = b; });
+    OVERHEAT_B64.forEach(function(t){ decode(t, function(b){ overheatBufs.push(b); }); });
+    FUME_B64.forEach(function(t){ decode(t, function(b){ fumeBufs.push(b); }); });
+    BOOST_B64.forEach(function(t){ decode(t, function(b){ boostBufs.push(b); }); });
+    LAUNCH_B64.forEach(function(t){ decode(t, function(b){ launchBufs.push(b); }); });
+    BISHOP_B64.forEach(function(t){ decode(t, function(b){ bishopBufs.push(b); }); });
+    HIT_B64.forEach(function(t){ decode(t, function(b){ hitBufs.push(b); }); });
+    loadVoices();
+    EXPLODE_CLIPS.concat(TAKE_EXPLODE_CLIPS, KING_COOL_CLIPS).forEach(clipPrefetch);
+    decode(KILL_B64, function(b){ killBuf = b; });
+    decode(KING_B64, function(b){ kingBuf = b; if (wantMusic) startMusic(); });
+    decode(STARVE_B64, function(b){ starveBuf = b; if (wantMusic) startMusic(); });
+    decode(POLY_B64, function(b){ polyBuf = b; if (wantMusic) startMusic(); });
+    decode(HARKEN_CALM_B64, function(b){ harkenCalmBuf = b; if (wantMusic) startMusic(); });
+    decode(HARKEN_RAGE_B64, function(b){ harkenRageBuf = b; if (wantMusic) startMusic(); });     // each starts as soon as it's ready
+    decode(MOTHER_B64, function(b){ motherBuf = b; if (wantMusic) startMusic(); });
+    CHAT_B64.forEach(function(t){ decode(t, function(b){ chatBufs.push(b); }); });
+  } catch(e){}
+}
+function playChat(){             // random blip, never the same one twice in a row
+  if (!actx || chatBufs.length < 1) return;
+  var i = Math.floor(Math.random() * chatBufs.length);
+  if (chatBufs.length > 1 && i === lastChat) i = (i + 1) % chatBufs.length;
+  lastChat = i;
+  try {
+    var src = actx.createBufferSource();
+    src.buffer = chatBufs[i]; src.connect(actx.destination); src.start(0);
+  } catch(e){}
+}
+function playDeath(){            // if a second piece falls while it's still playing, restart it instead of stacking
+  if (!actx || !deathBuf) return;
+  try {
+    if (deathSrc) { try { deathSrc.stop(); } catch(e){} }
+    deathSrc = actx.createBufferSource();
+    deathSrc.buffer = deathBuf; deathSrc.connect(actx.destination); deathSrc.start(0);
+  } catch(e){}
+}
+function playKill(){
+  if (!actx || !killBuf) return;
+  try {
+    if (killSrc) { try { killSrc.stop(); } catch(e){} }
+    killSrc = actx.createBufferSource();
+    killSrc.buffer = killBuf; killSrc.connect(actx.destination); killSrc.start(0);
+  } catch(e){}
+}
+function startMusic(){
+  wantMusic = true;
+  var theme = bot.theme === 'poly' ? polyBuf : bot.theme ? starveBuf : null;
+  if (bot.harken) theme = harkenRage > 0 ? harkenRageBuf : harkenCalmBuf;   // Harken swaps tracks when she rages
+  var buf = theme || (me === 'b' ? kingBuf : motherBuf);
+  if (!actx || !buf || musicSrc) return;
+  try {
+    var g = actx.createGain(); g.gain.value = 0.5;          // quieter than the sound effects
+    var src = actx.createBufferSource();
+    src.buffer = buf; src.loop = !!theme;                                        // no looping: it plays once and ends
+    src.onended = function(){ if (musicSrc === src){ musicSrc = null; wantMusic = false; } };
+    src.connect(g); g.connect(actx.destination); src.start(0);
+    src.__gain = g; musicSrc = src;
+  } catch(e){}
+}
+function stopMusic(){            // fade out over about half a second
+  wantMusic = false;
+  if (!musicSrc) return;
+  var src = musicSrc; musicSrc = null;
+  try {
+    var g = src.__gain, t = actx.currentTime;
+    g.gain.setValueAtTime(g.gain.value, t);
+    g.gain.linearRampToValueAtTime(0, t + 0.6);
+    src.stop(t + 0.65);
+  } catch(e){ try { src.stop(); } catch(e2){} }
+}
+// Danny's voice clips: fetched as soon as the page opens, decoded once audio is unlocked.
+// If a clip is still arriving when he says its line, the clip plays as soon as it's ready (rather than the blip).
+var voiceData = {}, voiceStatus = {}, voiceWant = {};
+function fetchVoice(text){
+  if (voiceStatus[text]) return;
+  voiceStatus[text] = 'loading';
+  fetch(DANNY_VOICE[text]).then(function(r){ if (!r.ok) throw new Error('clip'); return r.arrayBuffer(); })
+    .then(function(ab){ voiceData[text] = ab; decodeVoice(text); })
+    .catch(function(){ voiceStatus[text] = 'failed'; delete voiceWant[text]; });
+}
+function decodeVoice(text){
+  if (!actx || !voiceData[text]) return;
+  var ab = voiceData[text]; delete voiceData[text];
+  actx.decodeAudioData(ab, function(b){
+    voiceBufs[text] = b; voiceStatus[text] = 'ready';
+    if (voiceWant[text]){ delete voiceWant[text]; playBuffer(b); }
+  }, function(){ voiceStatus[text] = 'failed'; delete voiceWant[text]; });
+}
+function loadVoices(){ Object.keys(DANNY_VOICE).forEach(decodeVoice); }
+function playBuffer(b){
+  try { var src = actx.createBufferSource(); src.buffer = b; src.connect(actx.destination); src.start(0); } catch(e){}
+}
+function playVoice(text){
+  if (!bot.voice || !actx) return false;
+  var st = voiceStatus[text];
+  if (st === 'ready'){ playBuffer(voiceBufs[text]); return true; }
+  if (st === 'loading'){ voiceWant[text] = true; return true; }   // wait for it: the blip stays silent for this line
+  return false;                                                     // failed or unknown: the blip plays
+}
+Object.keys(DANNY_VOICE).forEach(fetchVoice);                      // start fetching right away
+// ===== DANNY'S NEW CLIPS (from audio/game/special/chimera) =====
+var CHIMERA_DIR = 'audio/game/special/chimera/';
+var EXPLODE_CLIPS = [CHIMERA_DIR + 'explode1.mp3', CHIMERA_DIR + 'explode2.mp3', CHIMERA_DIR + 'explode3.mp3'];
+var TAKE_EXPLODE_CLIPS = [CHIMERA_DIR + 'take_piece_and_explode1.mp3', CHIMERA_DIR + 'take_piece_and_explode2.mp3', CHIMERA_DIR + 'take_piece_and_explode3.mp3'];
+var KING_COOL_CLIPS = [CHIMERA_DIR + 'king_coolsdown1.mp3', CHIMERA_DIR + 'king_coolsdown2.mp3', CHIMERA_DIR + 'king_coolsdown3.mp3'];
+var clipBufs = {}, clipWant = {}, clipLast = {};
+function clipPrefetch(path){
+  if (clipBufs[path] !== undefined) return;                   // already loaded, or loading
+  clipBufs[path] = false;
+  decode(path, function(b){
+    clipBufs[path] = b;
+    if (clipWant[path]){ delete clipWant[path]; playBuffer(b); }
+  });
+}
+function playClip(path){
+  var b = clipBufs[path];
+  if (b){ playBuffer(b); return; }
+  clipWant[path] = true; clipPrefetch(path);                  // not loaded yet: play as soon as it arrives
+}
+function playRandomClip(group, list){
+  var i = Math.floor(Math.random() * list.length);
+  if (list.length > 1 && i === clipLast[group]) i = (i + 1) % list.length;
+  clipLast[group] = i;
+  playClip(list[i]);
+}
+function chimeraSoundsOnLand(mv){
+  if (mv.blasts && mv.blasts.length){
+    var takesAndExplodes = mv.captured && mv.blasts.some(function(b){ return b.sq === mv.to; });
+    if (takesAndExplodes) playRandomClip('take', TAKE_EXPLODE_CLIPS);
+    else playRandomClip('explode', EXPLODE_CLIPS);
+  }
+  if (mv.kingCooled) playRandomClip('kingcool', KING_COOL_CLIPS);
+}
+function playBishopHit(){
+  if (!actx || hitBufs.length < 1) return;
+  var i = Math.floor(Math.random() * hitBufs.length);
+  if (hitBufs.length > 1 && i === lastHit) i = (i + 1) % hitBufs.length;
+  lastHit = i;
+  try {
+    var src = actx.createBufferSource();
+    src.buffer = hitBufs[i]; src.connect(actx.destination); src.start(0);
+  } catch(e){}
+}
+function playBishop(){
+  if (!actx || bishopBufs.length < 1) return;
+  var i = Math.floor(Math.random() * bishopBufs.length);
+  if (bishopBufs.length > 1 && i === lastBishop) i = (i + 1) % bishopBufs.length;
+  lastBishop = i;
+  try {
+    var src = actx.createBufferSource();
+    src.buffer = bishopBufs[i]; src.connect(actx.destination); src.start(0);
+  } catch(e){}
+}
+function playLaunch(){
+  if (!actx || launchBufs.length < 1) return;
+  var i = Math.floor(Math.random() * launchBufs.length);
+  if (launchBufs.length > 1 && i === lastLaunch) i = (i + 1) % launchBufs.length;
+  lastLaunch = i;
+  try {
+    var src = actx.createBufferSource();
+    src.buffer = launchBufs[i]; src.connect(actx.destination); src.start(0);
+  } catch(e){}
+}
+function playBoost(){
+  if (!actx || boostBufs.length < 1) return;
+  var i = Math.floor(Math.random() * boostBufs.length);
+  if (boostBufs.length > 1 && i === lastBoost) i = (i + 1) % boostBufs.length;
+  lastBoost = i;
+  try {
+    var src = actx.createBufferSource();
+    src.buffer = boostBufs[i]; src.connect(actx.destination); src.start(0);
+  } catch(e){}
+}
+function playFume(){
+  if (!actx || fumeBufs.length < 1) return;
+  var i = Math.floor(Math.random() * fumeBufs.length);
+  if (fumeBufs.length > 1 && i === lastFume) i = (i + 1) % fumeBufs.length;
+  lastFume = i;
+  try {
+    var src = actx.createBufferSource();
+    src.buffer = fumeBufs[i]; src.connect(actx.destination); src.start(0);
+  } catch(e){}
+}
+function playOverheat(){
+  if (!actx || overheatBufs.length < 1) return;
+  var i = Math.floor(Math.random() * overheatBufs.length);
+  if (overheatBufs.length > 1 && i === lastOverheat) i = (i + 1) % overheatBufs.length;
+  lastOverheat = i;
+  try {
+    var src = actx.createBufferSource();
+    src.buffer = overheatBufs[i]; src.connect(actx.destination); src.start(0);
+  } catch(e){}
+}
+// ===== SOLOMON'S VARIANT: input, popups, cooldown panel =====
+var suppressClick = false, solPromoFrom = null, solPromoTo = null, solKnightSq = null;
+function closeSolPops(){
+  document.getElementById('solpromo').style.display = 'none';
+  document.getElementById('solknight').style.display = 'none';
+}
+function solomonMove(from, to, promo){
+  prepRating(from, to, promo || null);
+  var mv = game.move({from: from, to: to, promotion: promo || null});
+  if (!mv) return false;
+  last = mv; sel = null;
+  pendingSay = mv.exploded ? 'playerExplodes' : (mv.captured || (mv.blasts && mv.blasts.length)) ? 'playerCapture' : /\+/.test(mv.san) ? 'playerCheck' : null;
+  checkSole(); busy = true;
+  render(mv, function(){ busy = false; if (!game.game_over()) thinkThen(function(){ busy = true; engine(); }); });
+  return true;
+}
+function solomonTap(n){
+  unlockAudio();
+  if (suppressClick){ suppressClick = false; return true; }      // the long-press already opened its popup
+  closeSolPops();
+  if (busy || resigned || spectate || game.game_over() || game.turn() !== me) return false;
+  if (sel){
+    if (game.isPromo(sel, n)){                                   // a pawn reaching the last rank picks its piece
+      solPromoFrom = sel; solPromoTo = n;
+      document.getElementById('solpromo').style.display = 'flex';
+      return true;
+    }
+    if (game.moves({square: sel, verbose: true}).some(function(m){ return m.to === n; })){
+      solomonMove(sel, n, null); return true;
+    }
+  }
+  return false;                                                  // normal selection
+}
+function openKnight(n){
+  solKnightSq = n;
+  document.getElementById('solknight').style.display = 'flex';
+}
+document.getElementById('pq').onclick = function(){ closeSolPops(); solomonMove(solPromoFrom, solPromoTo, 'q'); };
+document.getElementById('pr').onclick = function(){ closeSolPops(); solomonMove(solPromoFrom, solPromoTo, 'r'); };
+document.getElementById('pcancel').onclick = function(){ closeSolPops(); sel = null; render(); };
+document.getElementById('kyes').onclick = function(){ if (solKnightSq && game.promoteKnight(solKnightSq)){ moveLog.push('N' + solKnightSq); pendingSay = null; } closeSolPops(); render(); };
+document.getElementById('kno').onclick = function(){ closeSolPops(); };
+// long-press a pawn (500 ms) for the knight popup; you can ignore it and move as normal
+(function(){
+  var b = document.getElementById('board'), timer = null;
+  function sqAt(e){
+    var k = [].indexOf.call(b.children, e.target.closest('.sq')); if (k < 0) return null;
+    var r = Math.floor(k / 8), c = k % 8, br = me === 'b' ? 7 - r : r, bc = me === 'b' ? 7 - c : c;
+    return 'abcdefgh'[bc] + (8 - br);
+  }
+  b.addEventListener('pointerdown', function(e){
+    if (game.variant !== 'solomon' || busy || resigned || spectate || game.game_over() || game.turn() !== me) return;
+    var n = sqAt(e); if (!n) return;
+    timer = setTimeout(function(){
+      timer = null; var p = game.get(n);
+      if (p && p.color === me && game.knightPromoOK(n)){ suppressClick = true; openKnight(n); }
+    }, 500);
+  });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(function(ev){
+    b.addEventListener(ev, function(){ if (timer){ clearTimeout(timer); timer = null; } });
+  });
+})();
+// cooldown panel: when each side's queen and knight are next available
+function renderCool(){
+  var box = document.getElementById('cool');
+  if (!box) return;
+  if (game.variant !== 'solomon'){ box.style.display = 'none'; return; }
+  box.style.display = '';
+  function line(c, label){
+    var st = game.status(c);
+    return label + ': queen ' + (st.queen.ready ? 'ready' : 'in ' + st.queen.wait + ' moves') + ' \u00b7 knight ' + (st.knight.ready ? 'ready' : 'in ' + st.knight.wait + ' moves');
+  }
+  box.textContent = line(me, 'You') + '\n' + line(opp, bot.short);
+}
+
+// ===== BADWARE'S CHEATS (display only: the moves are still normal chess) =====
+var badGlitch = null;
+function rollGlitch(){
+  if (Math.random() > 0.5) return;                         // only sometimes
+  var kinds = ['tint', 'hide', 'dots'], kind = kinds[Math.floor(Math.random() * 3)], bd = game.board(), mine = [], r, c;
+  for (r = 0; r < 8; r++) for (c = 0; c < 8; c++){ var p = bd[r][c]; if (p && p.color === me) mine.push('abcdefgh'[c] + (8 - r)); }
+  mine.sort(function(){ return Math.random() - 0.5; });
+  badGlitch = {kind: kind, sq: kind === 'dots' ? [] : mine.slice(0, 2), until: game.history().length + 3};
+}
+function applyBadGlitch(){
+  if (!bot.glitch || spectate || !badGlitch) return;
+  if (game.history().length >= badGlitch.until){ badGlitch = null; return; }
+  [].forEach.call(document.getElementById('board').children, function(d, k){
+    var rr = Math.floor(k / 8), cc = k % 8, br = me === 'b' ? 7 - rr : rr, bc = me === 'b' ? 7 - cc : cc;
+    var n = 'abcdefgh'[bc] + (8 - br), sp = d.querySelector('span:not(.ghost)');
+    if (badGlitch.kind === 'dots') d.classList.remove('mv', 'cap');
+    if (badGlitch.sq.indexOf(n) > -1 && sp){
+      if (badGlitch.kind === 'tint') sp.style.filter = 'hue-rotate(160deg) saturate(2)';
+      if (badGlitch.kind === 'hide') sp.style.visibility = 'hidden';
+    }
+  });
+}
+// ===== HARKEN'S RAGE =====
+function harkenCheck(){                       // after any board update: if you've put her in check, she rages (again)
+  if (!bot.harken || spectate || game.game_over() || !game.in_check() || game.turn() !== opp) return;
+  var ply = game.history().length;
+  if (ply === lastHarkenCheck) return;        // the same check, redrawn: don't count it twice
+  lastHarkenCheck = ply;
+  var wasRaging = harkenRage > 0;
+  harkenRage = 10;
+  if (!wasRaging) harkenSwap();
+}
+function harkenMoved(){                       // she just moved: count her rage down
+  if (harkenRage <= 0) return;
+  harkenRage--;
+  if (harkenRage === 0) harkenSwap();
+}
+function harkenSwap(){ stopMusic(); startMusic(); }   // crossfades to the other track
+function harkenDepth(){ return bot.harken && harkenRage > 0 ? 3 : bot.depth; }
+// ===== SHARING: copy and paste the moves of a game =====
+function setShareMsg(t){ document.getElementById('sharemsg').textContent = t; }
+document.getElementById('sharebtn').onclick = function(){
+  var box = document.getElementById('share'), show = box.style.display === 'none';
+  box.style.display = show ? '' : 'none';
+  if (show){
+    document.getElementById('sharetxt').value = shareText();
+    setShareMsg(moveLog.length ? moveLog.length + ' moves · you: ' + (me === 'w' ? 'White' : 'Black') + ' vs ' + bot.name : 'No moves yet');
+  }
+};
+document.getElementById('sharecopy').onclick = function(){
+  var box = document.getElementById('sharetxt'), text = shareText();
+  box.value = text;
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){ setShareMsg('Copied'); }, function(){ box.select(); setShareMsg('Select and copy the text above'); });
+  } else { box.select(); try { document.execCommand('copy'); setShareMsg('Copied'); } catch(e){ setShareMsg('Select and copy the text above'); } }
+};
+document.getElementById('shareload').onclick = function(){
+  if (busy || spectate){ setShareMsg('Finish the current move first'); return; }
+  var src = document.getElementById('sharetxt').value, mm = src.match(/^Moves:(.*)$/m);
+  src = mm ? mm[1] : src;                             // a full record: only read the Moves line
+  var tokens = (src.match(/N[a-h][1-8]|[a-h][1-8][a-h][1-8][qrbn]?/g) || []);
+  if (!tokens.length){ setShareMsg('No moves found'); return; }
+  newGame();                                         // start a clean game, then replay every move
+  for (var i = 0; i < tokens.length; i++){
+    var t = tokens[i];
+    if (t[0] === 'N'){
+      if (!game.promoteKnight(t.slice(1))){ setShareMsg('Stopped at move ' + (i + 1) + ': not legal here'); break; }
+      moveLog.push(t); continue;
+    }
+    var mv = game.move(t[4] ? {from:t.slice(0,2), to:t.slice(2,4), promotion:t[4]} : {from:t.slice(0,2), to:t.slice(2,4)});
+    if (!mv){ setShareMsg('Stopped at move ' + (i + 1) + ': not legal here'); break; }
+    moveLog.push(t);
+  }
+  last = null; sel = null; busy = false;
+  render();
+  setShareMsg('Loaded ' + moveLog.length + ' moves');
+  if (!game.game_over() && game.turn() === opp) thinkThen(function(){ busy = true; engine(); });
+};
+// ===== THE SHARED RECORD =====
+function playerName(c){ return spectate ? nameOf(c) : (c === me ? 'Alles' : bot.name); }
+function shareText(){
+  var d = new Date(), pad = function(n){ return (n < 10 ? '0' : '') + n; };
+  var date = d.getFullYear() + '.' + pad(d.getMonth() + 1) + '.' + pad(d.getDate());
+  var term = 'In progress';
+  if (resigned) term = playerName(me) + ' resigned, ' + playerName(opp) + ' wins';
+  else if (game.in_draw()) term = 'Draw';
+  else if (game.game_over()){
+    var winner = game.turn() === me ? opp : me;                 // the side to move is the one that lost
+    term = mateWord().trim().replace(/\.$/, '') + ', ' + playerName(winner) + ' wins';
+  }
+  var out = [
+    'Date played: ' + date,
+    'White: ' + playerName('w'),
+    'Black: ' + playerName('b'),
+    'Termination: ' + term,
+    '',
+    'Moves: ' + moveLog.join(' '),
+    '',
+    'Chat:'
+  ];
+  if (!chatLog.length) out.push('(none)');
+  chatLog.forEach(function(c){ out.push('[after ply ' + c.ply + '] ' + c.who + ': "' + c.text + '"'); });
+  return out.join('\n');
+}
+// ===== MOVE RATINGS: after each of your moves, a little icon pops up =====
+var RATE_BIG = 100000, pendingRating = null;
+var RATE_ICON = {book:'📖', brilliant:'💎', great:'⭐', best:'✅', glorm:'🎲', good:'👍', inaccuracy:'🤔', mistake:'❌', blunder:'💥'};
+var RATE_BOOK = [
+  'e2e4 e7e5 g1f3 b8c6 f1c4 f8c5', 'e2e4 e7e5 g1f3 b8c6 f1b5', 'e2e4 e7e5 g1f3 f7f6',
+  'd2d4 d7d5 c2c4', 'e2e4 c7c5 g1f3 d7d6 d2d4', 'e2e4 e7e6 d2d4 d7d5',
+  'e2e4 c7c6 d2d4 d7d5', 'd2d4 g8f6 c1f4', 'd2d4 g8f6 c2c4 g7g6'
+];
+function matFor(c){
+  var bd = game.board(), v = {p:100, n:300, b:300, r:500, q:900, k:0}, s = 0, r, k, p;
+  for (r = 0; r < 8; r++) for (k = 0; k < 8; k++){ p = bd[r][k]; if (p && p.color === c) s += v[p.type] || 0; }
+  return s;
+}
+function finishedScore(mover){                             // the game is over: who lost?
+  if (game.in_checkmate()) return game.turn() === mover ? -RATE_BIG : RATE_BIG;
+  return 0;
+}
+function sideScore(mover){ var e = evalPos(); return mover === 'w' ? e : -e; }
+// the opponent answers with the reply that's worst for the mover (looks one reply ahead)
+function replyValues(mover){
+  if (game.game_over()) return [finishedScore(mover)];
+  var replies = game.moves({verbose:true}), out = [];
+  for (var i = 0; i < replies.length; i++){
+    game.move(replies[i]);
+    out.push(game.game_over() ? finishedScore(mover) : sideScore(mover));
+    game.undo();
+  }
+  return out.length ? out : [sideScore(mover)];
+}
+function bookHit(uci){                                   // uci like 'e2e4' (same format the move log uses)
+  if (game.variant) return false;                          // Book only applies to classic chess
+  var seq = moveLog.concat([uci]);
+  return RATE_BOOK.some(function(line){
+    var moves = line.split(' ');
+    return moves.length >= seq.length && seq.every(function(m, i){ return moves[i] === m; });
+  });
+}
+function prepRating(from, to, promo){
+  pendingRating = null;
+  if (!game || spectate || game.game_over() || game.turn() !== me) return;
+  var mover = me, mat0 = matFor(mover), root = game.moves({verbose:true}), scores = [], played = null;
+  root.forEach(function(m){
+    game.move(m);
+    var vals = replyValues(mover), worst = Math.min.apply(null, vals), mat = matFor(mover);
+    game.undo();
+    var rec = {m:m, v:worst, mat:mat};
+    scores.push(rec);
+    if (m.from === from && m.to === to && (played === null || (m.promotion || null) === (promo || null))) played = rec;
+  });
+  if (!played || !scores.length){ pendingRating = {from:from, to:to, label:null}; return; }
+  scores.sort(function(a, b){ return b.v - a.v; });
+  var best = scores[0].v, second = scores.length > 1 ? scores[1].v : best;
+  var loss = best - played.v, sacrifice = mat0 - played.mat;
+  // how the reply options spread out after this move (a "glorm" move swings a lot either way)
+  game.move(played.m);
+  var pv = replyValues(mover);
+  game.undo();
+  var lo = Math.min.apply(null, pv), hi = Math.max.apply(null, pv), spread = hi - lo;
+  var label;
+  if (bookHit(from + to + (played.m.promotion || ''))) label = 'book';
+  else if (loss <= 10 && sacrifice >= 150) label = 'brilliant';
+  else if (loss <= 10 && best - second >= 150) label = 'great';
+  else if (loss <= 10) label = 'best';
+  else if (loss >= 30 && loss <= 300 && spread >= 500 && lo > -RATE_BIG / 2) label = 'glorm';   // a big swing either way, not a clear mate-against
+  else if (loss <= 50) label = 'good';
+  else if (loss <= 150) label = 'inaccuracy';
+  else if (loss <= 300) label = 'mistake';
+  else label = 'blunder';
+  pendingRating = {from:from, to:to, label:label};
+}
+function showRating(label, sq){
+  var board = document.getElementById('board'), c = 'abcdefgh'.indexOf(sq[0]), r = parseInt(sq[1], 10);
+  var i = (8 - r) * 8 + c; if (me === 'b') i = 63 - i;
+  var sqEl = board.children[i]; if (!sqEl) return;
+  var d = document.createElement('div');
+  d.className = 'rate'; d.textContent = RATE_ICON[label] || ''; d.title = label;
+  sqEl.appendChild(d);
+  setTimeout(function(){ if (d.parentNode) d.parentNode.removeChild(d); }, 1600);
+}
+function playStinger(){
+  if (!actx || !stingerBuf) return;
+  try {
+    var src = actx.createBufferSource();
+    src.buffer = stingerBuf; src.connect(actx.destination); src.start(0);
+  } catch(e){}
+}
+
+// Was the piece on sq the one giving check in this position? (only used when the king itself captures)
+function wasChecker(fen, sq){
+  try {
+    var f = fen.split(' '), color = f[1], ks = null, bd = new Chess(fen).board();
+    for (var r=0;r<8;r++) for (var c=0;c<8;c++){ var p = bd[r][c]; if (p && p.type==='k' && p.color===color) ks = 'abcdefgh'[c]+(8-r); }
+    f[1] = color==='w' ? 'b' : 'w'; f[3] = '-';
+    return new Chess(f.join(' ')).moves({verbose:true}).some(function(m){ return m.from===sq && m.to===ks; });
+  } catch(e){ return false; }
+}
+
+// ANIMATION (visual only: the game has already made the move; this just slides the piece there)
+var animTok = 0;
+function animate(mv, el, done){
+  if (pendingRating && mv.color === me && mv.from === pendingRating.from && mv.to === pendingRating.to){
+    if (pendingRating.label) showRating(pendingRating.label, mv.to);
+    pendingRating = null;
+  }
+  if (mv.from && mv.to) moveLog.push(mv.from + mv.to + (mv.promotion || ''));
+  var tok = ++animTok, F = 'abcdefgh';
+  function ix(n){ var i = (8 - parseInt(n[1],10))*8 + F.indexOf(n[0]); return me==='b' ? 63 - i : i; }
+  if (game.variant === true) playLaunch();
+  if (game.variant === 'solomon' && mv.piece === 'b'){                // Solomon's bishop: a capture gets the hit sound instead
+    if (mv.captured) playBishopHit(); else playBishop();
+  }          // Danny's mode: any piece moving
+  if (mv.boost) playBoost();                          // an overheated piece takes off
+  var pairs = [[mv.from, mv.to]];
+  var ghosts = [];                                     // captured and blasted pieces stay visible until the flight lands
+  function ghost(sq, type, color){
+    var g = document.createElement('span'); g.className = 'ghost ' + color; g.textContent = G[type];
+    el.children[ix(sq)].appendChild(g); ghosts.push(g);
+    return g;
+  }
+  function ringOf(a, b){ return Math.max(Math.abs(F.indexOf(a[0]) - F.indexOf(b[0])), Math.abs(parseInt(a[1],10) - parseInt(b[1],10))); }
+  if (mv.captured) ghost(mv.to, mv.captured, mv.color==='w' ? 'b' : 'w');
+  (mv.blasts || []).forEach(function(b){
+    if (b.type) ghost(b.sq, b.type, b.color);
+    b.pieces.forEach(function(p){ p.g = ghost(p.sq, p.type, p.color); });
+  });
+  var flyers = [], total = 0, finished = 0;
+  pairs.forEach(function(p){
+    var sp = el.children[ix(p[1])].querySelector('span:not(.ghost)');
+    if (!sp || !sp.animate) return;
+    var dx = F.indexOf(p[0][0]) - F.indexOf(p[1][0]);
+    var dy = parseInt(p[1][1],10) - parseInt(p[0][1],10);
+    if (me === 'b'){ dx = -dx; dy = -dy; }
+    var dist = Math.sqrt(dx*dx + dy*dy);
+    var isKnight = mv.piece === 'n';
+    if (isKnight) dist = Math.abs(dx) + Math.abs(dy);
+    var dur = (140 + 80*dist) * ((mv.color===opp || spectate) ? bot.speed : 1);
+    if (mv.promotion) sp.textContent = G.p;
+    sp.classList.add('fly'); flyers.push(sp); total++;
+    var frames = [{transform:'translate('+dx*100+'%,'+dy*100+'%)'}, {transform:'translate(0,0)'}];
+    if (isKnight){
+      var mid = Math.abs(dx) > Math.abs(dy) ? 'translate(0%,'+dy*100+'%)' : 'translate('+dx*100+'%,0%)';
+      frames = [
+        {transform:'translate('+dx*100+'%,'+dy*100+'%) scale(1)', offset:0},
+        {transform:mid+' scale(1.2)', offset:2/3},
+        {transform:'translate(0%,0%) scale(1)', offset:1}];
+    }
+    if (mv.boost && !isKnight){
+      // back-ease: the piece winds up about a quarter square away from its target, then rushes in
+      // (sampled into many frames so the curve is smooth, not a few snapping keyframes)
+      var WIND = 3, STEPS = 48;
+      frames = [];
+      for (var q = 0; q <= STEPS; q++){
+        var t = q / STEPS, p = (WIND + 1) * t * t * t - WIND * t * t;   // back-ease in: dips below 0, then accelerates to 1
+        var kx = dx * (1 - p), ky = dy * (1 - p), ks = 1 + 0.1 * Math.sin(Math.PI * t);
+        frames.push({transform:'translate('+(kx*100).toFixed(2)+'%,'+(ky*100).toFixed(2)+'%) scale('+ks.toFixed(3)+')', offset:t});
+      }
+      frames[STEPS].transform = 'translate(0%,0%) scale(1)';
+      dur = dur * 1.5;
+    }
+    var a = sp.animate(frames, {duration:dur, easing:'cubic-bezier(.65,0,.35,1)'});
+    a.onfinish = a.oncancel = function(){ if (++finished === total) end(); };
+  });
+  function end(){
+    var shock = mv.piece === 'q' && (mv.blasts || []).length > 0;
+    if (!shock) ghosts.forEach(function(g){ if (g.parentNode) g.parentNode.removeChild(g); });
+    flyers.forEach(function(sp){ sp.classList.remove('fly'); });
+    if (mv.promotion && flyers[0]) flyers[0].textContent = G[mv.promotion];
+    var fx = (mv.blasts || []).map(function(b){
+      var f = document.createElement('div'); f.className = 'boomfx'; el.children[ix(b.sq)].appendChild(f); return f;
+    });
+    var dead = {};                                      // which colors lost a piece?
+    if (mv.captured) dead[mv.color==='w' ? 'b' : 'w'] = true;
+    (mv.blasts || []).forEach(function(b){ if (b.type) dead[b.color] = true; b.pieces.forEach(function(p){ dead[p.color] = true; }); });
+    if (tok === animTok){
+      if ((dead.w || dead.b) && !firstBlood){ firstBlood = true; playStinger(); }   // first piece taken: stinger
+      if (dead[me]) playDeath();                        // one of your pieces fell
+      if (dead[opp]) playKill();
+      if (mv.warm) playOverheat();                        // a piece just crossed 70% heat
+      if (mv.primed) playFume();
+      if (game.variant === true) chimeraSoundsOnLand(mv);                        // a piece just reached 100% heat                      // a piece just crossed 70% heat                        // one of the bot's pieces fell
+    }
+    var finish = function(){
+      ghosts.forEach(function(g){ if (g.parentNode) g.parentNode.removeChild(g); });
+      fx.forEach(function(f){ if (f.parentNode) f.parentNode.removeChild(f); });
+      if (tok === animTok) done();
+    };
+    if (shock){                                         // queen shockwave: 1 square out, then 2, then 3
+      (mv.blasts || []).forEach(function(b){
+        var centre = el.children[ix(b.sq)];
+        [1, 2, 3].forEach(function(d){
+          setTimeout(function(){
+            if (tok !== animTok) return;
+            b.pieces.forEach(function(p){ if (p.g && ringOf(b.sq, p.sq) === d && p.g.parentNode) p.g.parentNode.removeChild(p.g); });
+            var rg = document.createElement('div'); rg.className = 'shock s' + d; centre.appendChild(rg); fx.push(rg);
+          }, (d - 1) * 140);
+        });
+      });
+      setTimeout(finish, 2 * 140 + 500);
+    } else if (fx.length) setTimeout(finish, 450); else finish();
+  }
+  if (!total) end();
+}
+
+// ===== SOLOMON'S VARIANT RULES (engine + page adapter) =====
+var SolomonGame = (function(){
+// SOLOMON'S VARIANT ENGINE (rules only, no UI, no search)
+// Board: index = row*8+col, row 0 = rank 8. White pawns move up (toward row 0).
+const SQ = 'abcdefgh';
+const idx = (r, c) => r * 8 + c;
+const rowOf = i => i >> 3, colOf = i => i & 7;
+const inb = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+const opp = s => (s === 'w' ? 'b' : 'w');
+const name = i => SQ[colOf(i)] + (8 - rowOf(i));
+const parse = n => idx(8 - parseInt(n[1], 10), SQ.indexOf(n[0]));
+const KN = [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];
+const KG = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+const DIAG = [[1,1],[1,-1],[-1,1],[-1,-1]];
+const ORTH = [[1,0],[-1,0],[0,1],[0,-1]];
+
+class Solomon {
+  constructor(){
+    this.b = new Array(64).fill(null);
+    for (let c = 0; c < 8; c++){
+      this.b[idx(1, c)] = {t:'p', c:'b', kn:false};
+      this.b[idx(6, c)] = {t:'p', c:'w', kn:false};
+    }
+    this.b[idx(0,0)] = {t:'b', c:'b'}; this.b[idx(0,7)] = {t:'b', c:'b'};
+    this.b[idx(7,0)] = {t:'b', c:'w'}; this.b[idx(7,7)] = {t:'b', c:'w'};
+    this.b[idx(0,4)] = {t:'k', c:'b'}; this.b[idx(7,4)] = {t:'k', c:'w'};
+    this.turn = 'w';
+    this.count = {w:0, b:0};                       // own moves made so far
+    this.lastQ = {w:-Infinity, b:-Infinity};       // count value when the queen cooldown started
+    this.lastK = {w:-Infinity, b:-Infinity};       // count value when the knight cooldown started
+    this.check = null;                             // side whose king must move out of check
+    this.hist = [];
+  }
+  queenReady(s){ return this.count[s] - this.lastQ[s] >= 5; }
+  knightReady(s){ return this.count[s] - this.lastK[s] >= 5; }
+
+  // every square side s attacks (used for king safety)
+  attacked(s){
+    const A = new Array(64).fill(false);
+    for (let i = 0; i < 64; i++){
+      const p = this.b[i]; if (!p || p.c !== s) continue;
+      const r = rowOf(i), c = colOf(i);
+      if (p.t === 'p' && !p.kn){
+        const dr = s === 'w' ? -1 : 1;
+        [-1,1].forEach(dc => { if (inb(r+dr, c+dc)) A[idx(r+dr, c+dc)] = true; });
+      } else if (p.t === 'p' && p.kn || p.t === 'n'){
+        KN.forEach(([dr,dc]) => { if (inb(r+dr,c+dc)) A[idx(r+dr,c+dc)] = true; });
+      } else if (p.t === 'k'){
+        KG.forEach(([dr,dc]) => { if (inb(r+dr,c+dc)) A[idx(r+dr,c+dc)] = true; });
+      } else if (p.t === 'b'){                     // jumps: every diagonal square counts
+        DIAG.forEach(([dr,dc]) => { for (let k = 1; k < 8; k++){ if (!inb(r+dr*k,c+dc*k)) break; A[idx(r+dr*k,c+dc*k)] = true; } });
+      } else if (p.t === 'r'){
+        ORTH.forEach(([dr,dc]) => { for (let k = 1; k < 8; k++){ if (!inb(r+dr*k,c+dc*k)) break; const j = idx(r+dr*k,c+dc*k); A[j] = true; if (this.b[j]) break; } });
+      } else if (p.t === 'q' && this.queenReady(s)){  // a ready queen can land anywhere
+        A.fill(true);
+      }
+    }
+    return A;
+  }
+
+  // can a piece of colour col land on square j? (own pieces block, enemy kings can't be taken)
+  canLand(col, j){
+    const q = this.b[j];
+    return !(q && (q.c === col || q.t === 'k'));
+  }
+
+  // all legal moves for side s. A move: {from, to, type, promo}
+  moves(s = this.turn){
+    if (this.over) return [];
+    const out = [];
+    const enemyAtk = this.attacked(opp(s));
+    const addMove = (from, to, type, promo) => {
+      const rr = rowOf(to), p = this.b[from];
+      const reachesLast = (p.t === 'p' || p.kn) && rr === (s === 'w' ? 0 : 7) && type !== 'queen';
+      if (reachesLast){
+        out.push({from, to, type, promo:'q'}, {from, to, type, promo:'r'});
+      } else out.push({from, to, type, promo:null});
+    };
+    for (let i = 0; i < 64; i++){
+      const p = this.b[i]; if (!p || p.c !== s) continue;
+      const r = rowOf(i), c = colOf(i);
+      if (this.check === s && p.t !== 'k') continue;       // a checked king must move
+      if (p.t === 'k'){
+        KG.forEach(([dr,dc]) => {
+          if (!inb(r+dr,c+dc)) return;
+          const j = idx(r+dr,c+dc);
+          if (this.canLand(s, j) && !enemyAtk[j]) addMove(i, j, 'step');
+        });
+      } else if (p.t === 'p' && !p.kn){
+        const dir = s === 'w' ? -1 : 1, start = s === 'w' ? 6 : 1;
+        if (inb(r+dir,c) && !this.b[idx(r+dir,c)]) {
+          addMove(i, idx(r+dir,c), 'step');
+          if (r === start && !this.b[idx(r+2*dir,c)]) addMove(i, idx(r+2*dir,c), 'step');
+        }
+        [-1,1].forEach(dc => {
+          if (!inb(r+dir,c+dc)) return;
+          const j = idx(r+dir,c+dc), q = this.b[j];
+          if (q && q.c !== s && q.t !== 'k') addMove(i, j, 'step');
+        });
+      } else if ((p.t === 'p' && p.kn) || p.t === 'n'){     // promoted pawn moving as a knight
+        KN.forEach(([dr,dc]) => { if (!inb(r+dr,c+dc)) return; const j = idx(r+dr,c+dc); if (this.canLand(s,j)) addMove(i, j, 'step'); });
+      } else if (p.t === 'b'){                               // jumps over pieces along each diagonal
+        DIAG.forEach(([dr,dc]) => { for (let k = 1; k < 8; k++){ if (!inb(r+dr*k,c+dc*k)) break; const j = idx(r+dr*k,c+dc*k); if (this.canLand(s,j)) addMove(i, j, 'bishop'); } });
+      } else if (p.t === 'r'){
+        ORTH.forEach(([dr,dc]) => { for (let k = 1; k < 8; k++){ if (!inb(r+dr*k,c+dc*k)) break; const j = idx(r+dr*k,c+dc*k); const q = this.b[j]; if (q && q.c === s) break; if (this.canLand(s,j)) addMove(i, j, 'step'); if (q) break; } });
+      } else if (p.t === 'q' && this.queenReady(s)){
+        for (let j = 0; j < 64; j++) if (j !== i && this.canLand(s, j)) addMove(i, j, 'queen');
+      }
+    }
+    return out;
+  }
+
+  // a pawn ready to be promoted to a knight (free action: doesn't end the turn)
+  knightPromoOK(s, i){
+    const p = this.b[i];
+    return !!p && p.c === s && p.t === 'p' && !p.kn && this.knightReady(s) && rowOf(i) !== (s === 'w' ? 0 : 7) && !this.over;
+  }
+  promoteKnight(s, i){
+    if (!this.knightPromoOK(s, i)) return false;
+    this.b[i].kn = true; this.lastK[s] = this.count[s];
+    return true;
+  }
+
+  // apply a move from moves(); the move must be in the legal list
+  move(m){
+    const legal = this.moves(this.turn).find(x => x.from === m.from && x.to === m.to && (x.promo || null) === (m.promo || null));
+    if (!legal) return null;
+    const s = this.turn, o = opp(s);
+    const piece = this.b[legal.from];
+    const info = {from:name(legal.from), to:name(legal.to), type:legal.type, captured:[], blast:[], rookMoves:[]};
+    this.b[legal.from] = null;
+    if (this.b[legal.to]) info.captured.push({sq:name(legal.to), t:this.b[legal.to].t, c:this.b[legal.to].c});
+    let moved = {t:piece.t, c:s, kn:false};
+    if (legal.promo) moved = {t:legal.promo, c:s, kn:false};
+    this.b[legal.to] = moved;
+    this.check = null;
+    // queen: lands and blasts a 7x7 square, friendly pieces safe, kings checked only
+    if (legal.type === 'queen'){
+      this.lastQ[s] = this.count[s] + 1;
+      const r0 = rowOf(legal.to), c0 = colOf(legal.to);
+      for (let dr = -3; dr <= 3; dr++) for (let dc = -3; dc <= 3; dc++){
+        if (!inb(r0+dr,c0+dc)) continue;
+        const j = idx(r0+dr,c0+dc), q = this.b[j];
+        if (!q || (dr === 0 && dc === 0)) continue;
+        if (q.c === o && q.t === 'k') this.check = o;
+        else if (q.c === o){ info.blast.push({sq:name(j), t:q.t}); this.b[j] = null; }
+      }
+    }
+    // bishop: captures every enemy piece on its two diagonals; enemy kings are put in check
+    if (legal.type === 'bishop'){
+      const r0 = rowOf(legal.to), c0 = colOf(legal.to);
+      for (let i = 0; i < 64; i++){
+        const q = this.b[i]; if (!q || q.c !== o || i === legal.to) continue;
+        const dr = rowOf(i) - r0, dc = colOf(i) - c0;
+        if (Math.abs(dr) !== Math.abs(dc)) continue;
+        if (q.t === 'k'){ this.check = o; continue; }
+        info.blast.push({sq:name(i), t:q.t}); this.b[i] = null;
+      }
+    }
+    // rook moved along a column: every rook of the same side moves the same way, as far as it can
+    if (piece.t === 'r' && colOf(legal.from) === colOf(legal.to) && legal.from !== legal.to){
+      const dy = rowOf(legal.to) - rowOf(legal.from), step = Math.sign(dy);
+      for (let i = 0; i < 64; i++){
+        const q = this.b[i]; if (!q || q.t !== 'r' || q.c !== s || i === legal.to) continue;
+        let r = rowOf(i);
+        for (let k = 0; k < Math.abs(dy); k++){
+          const nr = r + step; if (!inb(nr, colOf(i)) || this.b[idx(nr, colOf(i))]) break;
+          r = nr;
+        }
+        if (r !== rowOf(i)){
+          this.b[i] = null; this.b[idx(r, colOf(i))] = q; info.rookMoves.push({from:name(i), to:name(idx(r,colOf(i)))});
+        }
+      }
+    }
+    // a promoted knight turns back into a pawn once it has moved
+    if (this.b[legal.to].kn && legal.type !== 'promo') this.b[legal.to].kn = false;
+    this.count[s]++;
+    this.hist.push(info);
+    this.turn = o;
+    // was a king just checked? (its owner has to step out next turn)
+    if (this.check === null && legal.type === 'bishop'){
+      for (let i = 0; i < 64; i++){ const q = this.b[i]; if (q && q.c === o && q.t === 'k'){ const dr = rowOf(i)-rowOf(legal.to), dc = colOf(i)-colOf(legal.to); if (Math.abs(dr)===Math.abs(dc)) this.check = o; } }
+    }
+    // no legal moves: the side to move is mated (or stalemated, which also loses here)
+    return info;
+  }
+}
+
+  // page adapter: gives the Solomon rules the same interface as chess.js and Chimera
+  class SolomonGame {
+    constructor(){ this.e = new Solomon(); this.variant = 'solomon'; this.snaps = []; this.ver = 0; this._ovV = -1; this._ov = false; }
+    turn(){ return this.e.turn; }
+    _pub(p){ return p ? {type: p.kn ? 'n' : p.t, color: p.c, heat: 0} : null; }
+    board(){ var out = []; for (var r = 0; r < 8; r++){ var row = []; for (var c = 0; c < 8; c++) row.push(this._pub(this.e.b[idx(r,c)])); out.push(row); } return out; }
+    get(n){ return this._pub(this.e.b[parse(n)]); }
+    _entry(m){
+      var p = this.e.b[m.from], t = this.e.b[m.to], en = {
+        from: name(m.from), to: name(m.to), color: p.c, piece: p.kn ? 'n' : p.t,
+        flags: t ? 'c' : 'n', san: (p.kn ? 'N' : p.t === 'p' ? '' : p.t.toUpperCase()) + name(m.from) + (t ? 'x' : '-') + name(m.to)
+      };
+      if (t && t.c !== p.c) en.captured = t.t;
+      if (m.promo) en.promotion = m.promo;
+      return en;
+    }
+    moves(o){
+      var list = this.e.moves(this.e.turn);
+      if (o && o.square) list = list.filter(function(m){ return name(m.from) === o.square; });
+      if (o && o.verbose) return list.map(this._entry.bind(this));
+      return list.map(function(m){ return name(m.from) + name(m.to); });
+    }
+    move(m){
+      var from = parse(m.from), to = parse(m.to);
+      var cands = this.e.moves(this.e.turn).filter(function(x){ return x.from === from && x.to === to; });
+      if (!cands.length) return null;
+      var pick = cands.find(function(x){ return x.promo === (m.promotion || null); }) || cands.find(function(x){ return !x.promo; });
+      if (!pick) return null;                                   // a promotion needs an explicit choice
+      var e = this.e;
+      this.snaps.push({b: e.b.map(function(p){ return p ? Object.assign({}, p) : null; }), turn: e.turn, count: Object.assign({}, e.count),
+                       lastQ: Object.assign({}, e.lastQ), lastK: Object.assign({}, e.lastK), check: e.check, hist: e.hist.slice()});
+      var mover = e.turn, moving = e.b[from], target = e.b[to];
+      var info = e.move({from: from, to: to, promo: pick.promo});
+      this.ver++;
+      var res = {from: name(from), to: name(to), color: mover, piece: moving.kn ? 'n' : moving.t,
+                 flags: target ? 'c' : 'n', exploded: false, blasts: [], kills: 0, hopped: 0, primed: false, warm: false, boost: false};
+      if (target && target.c !== mover){ res.captured = target.t; res.kills++; }
+      if (pick.promo) res.promotion = pick.promo;
+      if (info.blast.length){                                   // queen or bishop blast: no centre piece, just the victims
+        res.blasts = [{sq: name(to), type: null, color: mover, pieces: info.blast.map(function(b){ return {sq: b.sq, type: b.t, color: opp(mover)}; })}];
+        res.kills += info.blast.length;
+      }
+      res.san = (res.piece === 'p' ? '' : res.piece.toUpperCase()) + res.from + (res.captured || info.blast.length ? 'x' : '-') + res.to + (e.check ? '+' : '');
+      return res;
+    }
+    undo(){
+      var s = this.snaps.pop(); if (!s) return null;
+      Object.assign(this.e, {b: s.b, turn: s.turn, count: s.count, lastQ: s.lastQ, lastK: s.lastK, check: s.check, hist: s.hist});
+      this.ver++; return true;
+    }
+    history(){ return this.e.hist.map(function(h){ return h.from + h.to; }); }
+    fen(){ return this.e.b.map(function(p){ return p ? p.c + p.t + (p.kn ? 'n' : '') : '.'; }).join(',') + ' ' + this.e.turn + ' ' + this.ver; }
+    _over(){ if (this._ovV !== this.ver){ this._ovV = this.ver; this._ov = this.e.moves(this.e.turn).length === 0; } return this._ov; }
+    game_over(){ return this._over(); }
+    in_checkmate(){ return this._over(); }               // no legal move for the side to move: it loses
+    in_draw(){ return false; }
+    in_check(){ return this.e.check !== null; }
+    checkers(){ return []; }
+    isPromo(from, to){
+      var f = parse(from), t = parse(to), p = this.e.b[f];
+      if (!p || p.t !== 'p') return false;
+      return this.e.moves(this.e.turn).some(function(x){ return x.from === f && x.to === t && x.promo; });
+    }
+    knightPromoOK(n){ return this.e.knightPromoOK(this.e.turn, parse(n)); }
+    promoteKnight(n){ var ok = this.e.promoteKnight(this.e.turn, parse(n)); if (ok) this.ver++; return ok; }
+    status(c){
+      var e = this.e, q = Math.max(0, 5 - (e.count[c] - e.lastQ[c])), k = Math.max(0, 5 - (e.count[c] - e.lastK[c]));
+      return {queen: {ready: e.queenReady(c), wait: q}, knight: {ready: e.knightReady(c), wait: k}};
+    }
+  }
+  return SolomonGame;
+})();
+
+// ===== CHIMERA MK 1: Deadman Danny's rules =====
+// chess.js can't do jumping or heat, so this is a small chess engine of our own. It copies the parts of chess.js
+// that the rest of the page uses, so board drawing, animations and the bots all work with it unchanged.
+//  - Every piece moves as usual and can jump over anything (a jetpack). Pawns still step onto empty squares and capture diagonally.
+//    A piece at 100% heat (fuming) can't jump: it moves like a normal chess piece. Knights always make their L-jump.
+//  - No check or checkmate: kings can be captured, and the game ends when a king is lost.
+//  - Heat: +10% per square moved. A move that would push a piece past 100% isn't allowed. Rooks, queens and bishops start at 50%.
+//    Each time a side moves, that side's other pieces cool by 10%. Fuming pieces don't cool, except kings.
+//  - Explosions: a piece that starts its owner's turn fuming explodes right after that owner's move, centered on its square,
+//    whichever piece that side moved. Everything within 1 square is destroyed, friend or foe, and the exploding piece too. Blasts don't chain:
+//    a fuming piece destroyed by another blast doesn't explode, and a fuming piece captured by a normal capture doesn't either.
+
+var FILES = 'abcdefgh';
+function cName(i){ return FILES[i & 7] + (8 - (i >> 3)); }
+function cIdx(n){ return (8 - parseInt(n[1],10)) * 8 + FILES.indexOf(n[0]); }
+function Chimera(){
+  var back = ['r','n','b','q','k','b','n','r'], i, c;
+  this.pt = []; this.pc = []; this.ph = [];                       // piece type, color and heat for each of the 64 squares
+  for (i = 0; i < 64; i++){ this.pt.push(''); this.pc.push(''); this.ph.push(0); }
+  for (c = 0; c < 8; c++){
+    this.pt[c] = back[c]; this.pc[c] = 'b'; this.pt[8+c] = 'p'; this.pc[8+c] = 'b';
+    this.pt[48+c] = 'p'; this.pc[48+c] = 'w'; this.pt[56+c] = back[c]; this.pc[56+c] = 'w';
+  }
+  for (c = 0; c < 8; c++) if (back[c] === 'r' || back[c] === 'q' || back[c] === 'b'){ this.ph[c] = 50; this.ph[56+c] = 50; }   // rooks, queens and bishops start warm at 50%
+  this.t = 'w'; this.over = false; this.loser = null; this.quiet = 0; this.stack = []; this.hist = []; this.variant = true;
+}
+Chimera.prototype._gen = function(i, out){
+  var ty = this.pt[i], col = this.pc[i], hot = this.ph[i] >= 100, r = i >> 3, c = i & 7, self = this;
+  function add(r2, c2, promo){
+    if (r2 < 0 || r2 > 7 || c2 < 0 || c2 > 7) return;
+    var j = r2*8 + c2; if (self.pc[j] === col) return;            // can't land on your own piece
+    var dist = Math.max(Math.abs(r2 - r), Math.abs(c2 - c));
+    if (!hot && self.ph[i] + 10*dist > 100) return;                // can't go that far: it would push the piece past 100%
+    var cap = self.pc[j] ? self.pt[j] : null;
+    var m = {from:cName(i), to:cName(j), color:col, piece:ty, flags:(cap ? 'c' : 'n') + (promo ? 'p' : '')};
+    if (cap) m.captured = cap;
+    if (promo) m.promotion = 'q';
+    m.san = (ty === 'p' ? '' : ty.toUpperCase()) + m.from + (cap ? 'x' : '-') + m.to + (promo ? '=Q' : '');
+    out.push(m);
+  }
+  if (ty === 'p'){
+    var dir = col === 'w' ? -1 : 1, start = col === 'w' ? 6 : 1, lastRow = col === 'w' ? 0 : 7, r1 = r + dir;
+    if (r1 >= 0 && r1 <= 7){
+      if (!this.pc[r1*8 + c]) add(r1, c, r1 === lastRow);
+      if (r === start && !hot && !this.pc[(r + 2*dir)*8 + c]) add(r + 2*dir, c, false);   // the jetpack hops a blocker (not when fuming)
+      [-1, 1].forEach(function(dc){
+        var c2 = c + dc; if (c2 < 0 || c2 > 7) return;
+        var j = r1*8 + c2; if (self.pc[j] && self.pc[j] !== col) add(r1, c2, r1 === lastRow);
+      });
+    }
+    return;
+  }
+  var KING = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+  if (ty === 'n'){ [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]].forEach(function(d){ add(r+d[0], c+d[1]); }); return; }
+  if (ty === 'k'){ KING.forEach(function(d){ add(r+d[0], c+d[1]); }); return; }
+  var dirs = ty === 'r' ? [[1,0],[-1,0],[0,1],[0,-1]] : ty === 'b' ? [[1,1],[1,-1],[-1,1],[-1,-1]] : KING;
+  dirs.forEach(function(d){
+    for (var k = 1; k < 8; k++){
+      var r2 = r + d[0]*k, c2 = c + d[1]*k;
+      if (r2 < 0 || r2 > 7 || c2 < 0 || c2 > 7) break;
+      add(r2, c2);
+      if (hot && self.pc[r2*8 + c2]) break;      // a fuming piece can't jump: it stops at the first piece
+    }
+  });
+};
+Chimera.prototype.moves = function(o){
+  o = o || {};
+  var out = [], from = o.square ? cIdx(o.square) : -1;
+  if (this.over || this.quiet >= 80) return out;
+  for (var i = 0; i < 64; i++){
+    if (this.pc[i] !== this.t) continue;
+    if (from >= 0 && i !== from) continue;
+    this._gen(i, out);
+  }
+  return o.verbose ? out : out.map(function(m){ return m.san; });
+};
+Chimera.prototype.move = function(m){
+  if (!m || this.over || this.quiet >= 80) return null;
+  var cand = this.moves({square:m.from, verbose:true}).filter(function(x){ return x.to === m.to; })[0];
+  if (!cand) return null;
+  this.stack.push({pt:this.pt.slice(), pc:this.pc.slice(), ph:this.ph.slice(), t:this.t, over:this.over, loser:this.loser, quiet:this.quiet});
+  var i = cIdx(cand.from), j = cIdx(cand.to), col = this.t, heat = this.ph[i], k;
+  var hot = heat >= 100;
+  cand.boost = hot;                                                // an overheated piece is moving: chimera boost
+  var dist = Math.max(Math.abs((i >> 3) - (j >> 3)), Math.abs((i & 7) - (j & 7)));   // squares moved
+  var hopped = 0;                                                  // how many pieces did the jetpack fly over?
+  if (cand.piece !== 'n'){
+    var sr = Math.sign((j >> 3) - (i >> 3)), sc = Math.sign((j & 7) - (i & 7));
+    for (var st = 1; st < dist; st++) if (this.pc[((i >> 3) + sr*st)*8 + (i & 7) + sc*st]) hopped++;
+  }
+  // the mover's pieces that were already fuming before this move: they explode right after it
+  var fuming = [];
+  for (k = 0; k < 64; k++) if (this.pt[k] && this.ph[k] >= 100 && this.pc[k] === col) fuming.push(k);   // only the mover's own fuming pieces: each side's fuse runs on its own turns
+  var kills = cand.captured ? 1 : 0, blasts = [];
+  this.pt[j] = this.pt[i]; this.pc[j] = col; this.ph[j] = heat;
+  this.pt[i] = ''; this.pc[i] = ''; this.ph[i] = 0;
+  if (cand.promotion) this.pt[j] = 'q';
+  if (!hot){
+    var nh = Math.min(100, heat + 10*dist);                        // +10% per square
+    this.ph[j] = nh; cand.primed = nh >= 100 && heat < 100;
+    cand.warm = nh >= 70 && heat < 70;                       // crossed 70%: overheat warning        // primed: fuming now, explodes after the NEXT move
+  } else cand.primed = false;
+  for (k = 0; k < 64; k++)                                         // the side that just moved cools its idle pieces by 10%
+    if (this.pc[k] === col && k !== j && this.ph[k] > 0 && (this.ph[k] < 100 || this.pt[k] === 'k')) { if (this.ph[k] >= 100) cand.kingCooled = true; this.ph[k] = Math.max(0, this.ph[k] - 10); }
+  // every fuming piece detonates at the same time: pull them all off the board first, then blast around each one
+  var centers = [];
+  for (var fi = 0; fi < fuming.length; fi++){
+    var f = fuming[fi];
+    if (f === j) continue;                                         // captured by this move: gone, no blast
+    var pos = f === i ? j : f;                                     // the mover may be the one fuming
+    if (!this.pt[pos] || this.ph[pos] < 100) continue;             // cooled off (kings)
+    centers.push(pos);
+  }
+  centers.forEach(function(pos){
+    var center = {sq:cName(pos), type:this.pt[pos], color:this.pc[pos], pieces:[]};
+    if (center.color !== col) kills++;
+    this.pt[pos] = ''; this.pc[pos] = ''; this.ph[pos] = 0;
+    blasts.push(center); center.pos = pos;
+  }, this);
+  blasts.forEach(function(center){
+    var cr = center.pos >> 3, cc = center.pos & 7;
+    for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++){
+      var r2 = cr + dr, c2 = cc + dc;
+      if ((!dr && !dc) || r2 < 0 || r2 > 7 || c2 < 0 || c2 > 7) continue;
+      var kk = r2*8 + c2; if (!this.pt[kk]) continue;             // other fuming pieces are already off the board
+      center.pieces.push({sq:cName(kk), type:this.pt[kk], color:this.pc[kk]});
+      if (this.pc[kk] !== col) kills++;
+      this.pt[kk] = ''; this.pc[kk] = ''; this.ph[kk] = 0;
+    }
+    delete center.pos;
+  }, this);
+  cand.blasts = blasts; cand.exploded = blasts.length > 0; cand.kills = kills; cand.hopped = hopped;
+  this.quiet = (cand.captured || blasts.length) ? 0 : this.quiet + 1;
+  var wk = false, bk = false;
+  for (k = 0; k < 64; k++) if (this.pt[k] === 'k'){ if (this.pc[k] === 'w') wk = true; else bk = true; }
+  var other = col === 'w' ? 'b' : 'w';
+  if (!wk || !bk){ this.over = true; this.loser = (!wk && !bk) ? null : (!wk ? 'w' : 'b'); this.t = this.loser || other; }
+  else this.t = other;
+  this.hist.push(cand.san);
+  return cand;
+};
+Chimera.prototype.undo = function(){
+  var s = this.stack.pop(); if (!s) return null;
+  this.pt = s.pt; this.pc = s.pc; this.ph = s.ph; this.t = s.t; this.over = s.over; this.loser = s.loser; this.quiet = s.quiet; this.hist.pop();
+  return true;
+};
+Chimera.prototype.turn = function(){ return this.t; };
+Chimera.prototype.board = function(){
+  var b = [], r, c, i, row;
+  for (r = 0; r < 8; r++){ row = []; for (c = 0; c < 8; c++){ i = r*8 + c; row.push(this.pt[i] ? {type:this.pt[i], color:this.pc[i], heat:this.ph[i]} : null); } b.push(row); }
+  return b;
+};
+Chimera.prototype.get = function(sq){ var i = cIdx(sq); return this.pt[i] ? {type:this.pt[i], color:this.pc[i], heat:this.ph[i]} : null; };
+Chimera.prototype._attackers = function(col){       // squares of the enemy pieces that could capture col's king right now
+  var k = -1, i, out = [], e = col === 'w' ? 'b' : 'w';
+  for (i = 0; i < 64; i++) if (this.pt[i] === 'k' && this.pc[i] === col){ k = i; break; }
+  if (k < 0) return out;
+  var kr = k >> 3, kc = k & 7;
+  for (i = 0; i < 64; i++){
+    if (this.pc[i] !== e) continue;
+    var dr = kr - (i >> 3), dc = kc - (i & 7), ar = Math.abs(dr), ac = Math.abs(dc), t = this.pt[i], hit = false;
+    if (t === 'r') hit = dr === 0 || dc === 0;                      // jetpacks ignore blockers, so being lined up is enough
+    else if (t === 'b') hit = ar === ac;
+    else if (t === 'q') hit = dr === 0 || dc === 0 || ar === ac;
+    else if (t === 'n') hit = (ar === 1 && ac === 2) || (ar === 2 && ac === 1);
+    else if (t === 'k') hit = Math.max(ar, ac) === 1;
+    else if (t === 'p') hit = dr === (e === 'w' ? -1 : 1) && ac === 1;
+    if (hit) out.push(cName(i));
+  }
+  return out;
+};
+Chimera.prototype.checkers = function(){ return this._attackers(this.t); };
+Chimera.prototype.in_check = function(){ return this._attackers(this.t).length > 0; };   // "check" = your king could be captured next move
+Chimera.prototype.in_checkmate = function(){ return this.over && !!this.loser; };   // a king was destroyed; turn() is the loser
+Chimera.prototype.in_draw = function(){ return (this.over && !this.loser) || (!this.over && this.quiet >= 80); };
+Chimera.prototype.game_over = function(){ return this.over || this.quiet >= 80; };
+Chimera.prototype.history = function(){ return this.hist.slice(); };
+Chimera.prototype.fen = function(){ var self = this; return this.pt.map(function(t, i){ return t ? (self.pc[i]==='w' ? t.toUpperCase() : t) + self.ph[i] : '.'; }).join('') + ' ' + this.t; };
+
+// THE BOTS. Each one is a set of settings for the same engine. Add a new bot by adding an entry here.
+//   depth = how many moves ahead it looks     noise = random wobble added to its scores (higher = sloppier)
+//   aggro = loves attacking (pieces near the enemy king, advanced pawns, giving check)
+//   blunder = chance each move that it just grabs a random capture or check     speed = animation speed (lower = faster)
+function placeholderLines(tag){ var o = {}; Object.keys(LINES).forEach(function(k){ o[k] = ['[' + tag + ' / ' + k + '] Placeholder.']; }); return o; }
+// DEADMAN DANNY'S LINES. Anything not listed here shows a labeled placeholder.
+var DANNY_LINES = {
+  start: ["Deadman Danny, at your service.",
+    "My friend, you look like you're in need of a skeleton with a jetpack. And not just any jetpack, the Fairfax Industries Chimera Mark 1.",
+    "At Fairfax Industries, we say \"All's Fair\", but that's not true, because with the Fairfax Chimera Mark 1, you have the advantage.",
+    "Some people look at me and say that I am a salesman, but that is not true. A salesman's job is to sell products; I am a prophet. A man blessed and cursed with the duty of showing you the future.",
+    "Today, Zephyrs make airship flight possible- but what if there was a better way?",
+    "Ladies and gentlemen, the demonstration that you are about to see is extremely dangerous.",
+    "Fairfax industries has always been the vanguard of occult technology, but today, visionary Maximilian Fairfax, and genius Margaret McGinnis have crafted the thing of military dreams. It is my honor, it is my privilege, and I daresay it is the highlight of my career to present to you: The Chimera Mark 1!",
+    "My friends, there is a war ravaging North Ixia… and while we all pray for peace, for the safety of our countrymen in South Ixia we must prepare for war. To that end, I say: what better way to protect the 52nd state than with the Chimera Mark 1?",
+    "Now, this is not the first time that I have flown the Chimera Mark 1, but if Maggie did her job properly, then this will be the first time that I don't blow up doing so.",
+    "If you have never seen a skeleton soar through the heavens on the wings of a soul powered jetpack, you, my friends, are in for the treat of a lifetime."],
+  playerSkips: ["Apologies, I have to go to Long Island to demonstrate a lip gloss that doubles as a corrosive acid.",
+    "I'd love to help, but I'm down a femur, both radii, and a good chunk of my spine after McGinnis had a great idea she wanted to try.",
+    "I don't need to summon the Patron, presenting fine Fairfax Industries products is reward enough.",
+    "Apologies, there is a corporate retreat on Cadenza that I must attend.",
+    "I am a company man, and it wouldn’t feel right to work for anyone who’s not Maximilian Fairfax.",
+    "I have a prior commitment today, there’s an elementary school that needs to learn about the dangers of fire elementals.",
+    "If I show up, I risk getting in Maggie‘s way, and that simply will not do.",
+    "The Chimera has a few more kinks that need to be worked out before I can give it a test run.",
+    "Sorry, my PTO already got approved.",
+    "My specialty is showing off the hardware, not actually using the hardware."],
+  botFliesOver: ["Why sacrifice speed for power when you can have both?",
+    "What would you say if I told you this wonderous machine could soar like an airship, but with the speed of a soul-powered freight train?!",
+    "With The Fairfax Chimera, you are no longer bound by gravity.",
+    "There are many laws that Fairfax Industries must abide by, but gravity is not one.",
+    "Just picture it, my friends: A military unit flying in V formation like Valkyries of yore.",
+    "Soon, I will defy God's evolutionary plans, and fly like an eagle!",
+    "At Fairfax Industries, we specialize in making the impossible possible.",
+    "God, I love my job.",
+    "At Fairfax Industries, a dream is not a fantasy, it is the blueprint to a better life.",
+    "The Chimera Mark 1 makes getting out of any sticky situation a breeze!"],
+  botKingFliesEscape: ["Exhilarating!",
+    "I hope this isn't my last flight!",
+    "The Chimera is more durable than you think!",
+    "This isn't the end, my friends! Watch!",
+    "When death comes knocking, I go running!"],
+  botKingCapturesEscape: ["If I die, let it be flying the Chimera Mark 1!",
+    "Don’t let your last breath be on the ground! Get the Chimera Mark 1 today!",
+    "I have life insurance, but I won't need it!",
+    "I'm countin' on ya, Maggie!",
+    "Watch how I defy death with your very eyes!"],
+  solomonWins: ["Did I kill a potential customer? Yes. Did I impress 5 more? Absolutely!",
+    "Victory, my friends, is a Fairfax guarantee.",
+    "That was a classic demonstration of Fairfax violence.",
+    "The Chimera Mark 1 dispatches enemies with ease!",
+    "My friend, I am not a hardened combatant, but even I can take out dangerous foes thanks to the Chimera Mark 1.",
+    "Just imagine what a trained operative can do with one of these fine devices.",
+    "Oho, Maggie really outdid herself with this one!",
+    "Thanks to the Chimera Mark 1, I'm always in the action.",
+    "You can just picture this marvelous machine soaring over the fields of North Ixia.",
+    "The wonders of Fairfax Industries will never cease to amaze."],
+  botOnlyKing: ["Where did everyone go?",
+    "I may have been a little too... overexuberant.",
+    "I need to watch for an ambush."],
+  solomonLoses: ["Don't worry, I'll be back shortly!",
+    "Death is just the beginning.",
+    "Death is just the beginning!",
+    "Well, that did not go as planned.",
+    "Some setbacks are to be expected.",
+    "Eh, some setbacks are to be expected.",
+    "DAUUUGHH THAT HURTS!",
+    "DAUUGHAGHH IT KILLS!",
+    "DAUURGHHHH THAT SMARTS!",
+    "AUUWWWWW THATS ON THE TOP FIVE",
+    "DAUURHHH THAT WAS THE MOST PAINFUL DEATH YET",
+    "DAUUGGHHHH THAT WAS TERRIBLE BUT IT COULD BE WORSE",
+    "Well, they killed me!",
+    "Well. They killed me!",
+    "Well, whaddya know?",
+    "Ain't that a bitch?!"]
+};
+// What he says when he checkmates a specific bot (saved for when bots can play each other)
+var DANNY_VS = {
+ "Abrams": "As you can see, the Chimera can support plenty of weight!",
+ "Apollo": "You're about to get one helluva view!",
+ "Baba": "The Chimera soars like a pigeon!",
+ "Bebop": "Welcome to the crash test, Bebop!",
+ "Billy": "Say hello to the skeletal hand of the free market.",
+ "Calico": "Let's see if Ava lands on her feet.",
+ "Celeste": "Glad you're not afraid of heights!",
+ "Doorman": "I have The Doorman!",
+ "Drifter": "I have Drifter!",
+ "Dynamo": "For science!",
+ "Graves": "Hold onto your lich hand!",
+ "Grey Talon": "Looks like we both have a death wish.",
+ "Haze": "See how versatile the Chimera is?",
+ "Holliday": "Sheriff, I heard you like to soar through the air?",
+ "Infernus": "Hold onto your hat!",
+ "Ivy": "Ivy, it's a pleasure to fly with you.",
+ "Kelvin": "That parka looks comfortable enough to land on!",
+ "Lady Geist": "I hear you know a thing or two about sacrifice.",
+ "Lash": "This is what your opponents feel like, Lash!",
+ "McGinnis": "Maggie, time for you experience the Chimera for yourself.",
+ "Mina": "Time to go, Mina.",
+ "Mirage": "Allow me to show Nashala the New York skyline.",
+ "Mo & Krill": "Alright Mo, I'm gonna need you to break my fall.",
+ "Nurse Harrow": "I got her!",
+ "Paige": "You probably should have a helmet.",
+ "Paradox": "Whaddya know? Moving people is fun!"
+};
+function merge(a, b){ Object.keys(b).forEach(function(k){ a[k] = b[k]; }); return a; }
+var BOTS = {
+  solomon: {id:'solomon', name:'Solomon', short:'Solomon', elo:'2845 elo', sub:'2845 elo · Solomon\u2019s variant',
+            depth:2, noise:0, aggro:0, blunder:0, speed:1, lines:null, variant:'solomon',
+            rules:'Solomon\u2019s variant: no queens, rooks or knights to start. A pawn on the last rank picks a queen or rook. Long-press a pawn to make it a knight (once every 5 of your moves). Bishops jump and capture everything on their diagonals. Queens land anywhere and blast a 7x7 area (once every 5 of your moves). A rook moving along a column drags every rook you own the same way. Checkmate wins.'},
+  danny:   {id:'danny', name:'Deadman Danny', short:'Danny', elo:'800 elo', sub:'800 elo · fast & aggressive',
+            depth:2, noise:35, aggro:3, blunder:0.12, speed:0.6, lines:merge(placeholderLines('Danny'), DANNY_LINES), think:[1000,10000], voice:true, vs:DANNY_VS, variant:true,
+            rules:'Chimera Mk 1: every piece jumps like a knight. Each square a piece moves adds 10% heat, and each turn it sits still it cools 10%. A move that would push a piece past 100% isn\u2019t allowed, and rooks, queens and bishops start at 50%. At exactly 100% a piece fumes and can\u2019t cool down (kings can), and it explodes right after the next move of the side that owns it, whichever piece that side moves, wiping out everything within 1 square, friend or foe. A fuming piece cannot jump. Destroy the king to win.',
+            faces:{calm:{img:'url(images/img_004.jpg)'},
+                    win:{img:'url(images/img_005.jpg)'},
+                    lose:{img:'url(images/img_006.jpg)'}}}
+};
+BOTS.pursuer = {id:'pursuer', name:'Pursuer', short:'Pursuer', elo:'100 elo', sub:'100 elo · no idea what it\u2019s doing',
+  depth:1, noise:0, aggro:0, blunder:0, speed:1, random:true,
+  lines: merge(placeholderLines('Pursuer'), {
+    solomonCapture: ['ahh, fresh meat'], solomonWins: ['ahh, fresh meat'], solomonCheck: ['I see you']}),
+  faces:{calm:{img:'url(images/img_007.jpg)'}, win:{img:'url(images/img_008.jpg)'}, lose:{img:'url(images/img_009.jpg)'}},
+  theme: true,
+  rules:'Pursuer has no strategy at all: it makes completely random legal moves, with normal chess rules.'};
+BOTS.badware = {id:'badware', name:'Badware', short:'Badware', elo:'1000 elo', sub:'1000 elo · definitely not cheating',
+  depth:2, noise:25, aggro:0, blunder:0, speed:1, glitch:true, theme:'poly',
+  lines: merge(placeholderLines('Badware'), {
+    solomonWins: ['[ITS CALLED HARDWARE FOR A REASON]'],
+    solomonCheck: ['[IM LIKE THOSE POP-UPS YOU CANT SEEM TO GET RID OF]'],
+    solomonLoses: ['[NICE CHEATS, WHAT WAS THAT MADE IN, LUA?]']}),
+  faces:{calm:{emoji:'\ud83d\udcbe'}, win:{emoji:'\ud83d\udcbe'}, lose:{emoji:'\ud83d\udcbe'}},
+  rules:'Badware plays normal chess, but it cheats: sometimes it recolors your pieces, hides them, or hides your move dots for a few turns.'};
+BOTS.harken = {id:'harken', name:'Harken', short:'Harken', elo:'800 elo', sub:'800 elo · don\u2019t piss her off',
+  depth:2, noise:35, aggro:0, blunder:0, speed:1, harken:true, theme:'harken',
+  lines: merge(placeholderLines('Harken'), {
+    start: ['I like chess, it\u2019s quiet', 'did you make this out of my people?'],
+    solomonCheck: ['You can\u2019t be afraid to get your own hands dirty every once in a while', 'Keep calm, and stay quiet'],
+    solomonWins: ['just as father taught me'],
+    playerCheck: ['!!!']}),
+  faces:{calm:{emoji:'\ud83d\udd6f\ufe0f'}, win:{emoji:'\ud83d\udd6f\ufe0f'}, lose:{emoji:'\ud83d\udd6f\ufe0f'}},
+  rules:'Harken plays normal chess. Put her in check and she enters a rage: for her next 10 moves she thinks 3 moves ahead, and her battle theme changes. Checking her again restarts the rage.'};
+var bot = BOTS.solomon;
+game = bot.variant === 'solomon' ? new SolomonGame() : new Chess();   // start the page on Solomon's variant
+function faceOf(mood){            // mood: 'calm', 'win' or 'lose'
+  if (bot.id === 'solomon') return {img: mood==='win' ? 'url('+WIN+')' : mood==='lose' ? 'url('+LOSE+')' : CALM};
+  return bot.faces[mood];
+}
+function setFace(a, f){ if (f.img){ a.textContent = ''; a.style.backgroundImage = f.img; } else { a.textContent = f.emoji; a.style.backgroundImage = ''; } }
+function specLabel(){ return spectate ? 'Play myself' : 'Let ' + bot.short + ' play'; }
+function applyBot(){
+  document.getElementById('topname').textContent = bot.name;
+  document.getElementById('topsub').textContent = bot.sub;
+  document.getElementById('spec').textContent = specLabel();
+  var rl = document.getElementById('rules'); rl.textContent = bot.rules || ''; rl.style.display = bot.rules ? '' : 'none';
+  setBottomLook();
+}
+// How much this bot likes attacking: its pieces near the enemy king, pushed pawns, giving check (positive = good for White)
+function aggroBonus(){
+  var bd = game.board(), K = {}, s = 0, r, c, p;
+  for (r = 0; r < 8; r++) for (c = 0; c < 8; c++){ p = bd[r][c]; if (p && p.type === 'k') K[p.color] = [r,c]; }
+  if (!K.w || !K.b) return 0;
+  for (r = 0; r < 8; r++) for (c = 0; c < 8; c++){
+    p = bd[r][c]; if (!p || p.type === 'k') continue;
+    var ek = K[p.color==='w' ? 'b' : 'w'], v;
+    if (p.type === 'p') v = (p.color==='w' ? 6-r : r-1) * 3;
+    else v = (7 - Math.max(Math.abs(r-ek[0]), Math.abs(c-ek[1]))) * 4;
+    s += p.color==='w' ? v : -v;
+  }
+  if (game.in_check()) s += game.turn()==='b' ? 35 : -35;
+  return s;
+}
+function evalFor(){ return evalPos() + (bot.aggro ? bot.aggro * aggroBonus() : 0); }
+
+// STEP 2: draw the board from the game's current position
+function render(mv, done){
+  var el = document.getElementById('board'); el.innerHTML = '';
+  var bd = game.board(), targets = {};
+  if (sel) game.moves({square:sel,verbose:true}).forEach(function(m){targets[m.to]=m});
+  for (var r=0;r<8;r++) for (var c=0;c<8;c++){
+    var br = me==='b' ? 7-r : r, bc = me==='b' ? 7-c : c;   // turn the board around when you play Black
+    var name = 'abcdefgh'[bc]+(8-br), p = bd[br][bc];
+    var d = document.createElement('div');
+    d.className = 'sq '+((r+c)%2?'d':'l')
+      + (sel===name?' sel':'') + (last&&(last.from===name||last.to===name)?' last':'')
+      + (targets[name]?(p?' cap':' mv'):'') + (targets[name] && targets[name].exploded ? ' boom' : '');
+    if (p){
+      var s=document.createElement('span'); s.className=p.color + (p.heat >= 100 ? ' fume' : ''); s.textContent=G[p.type]; d.appendChild(s);
+      if (p.heat > 0){                                              // Chimera heat meter: a bar and a number
+        var hb = document.createElement('div'); hb.className = 'heat';
+        var hi = document.createElement('i'); hi.style.width = p.heat + '%'; hb.appendChild(hi); d.appendChild(hb);
+        var hn = document.createElement('b'); hn.className = 'hn'; hn.textContent = p.heat; d.appendChild(hn);
+      }
+    }
+    d.onclick = (function(n){return function(){tap(n)}})(name);
+    el.appendChild(d);
+  }
+  if (mv) animate(mv, el, function(){ afterBoard(); if (done) done(); });
+  else { afterBoard(); if (done) done(); }
+}
+// Status text, Solomon's face and his lines wait until the piece has landed
+function afterBoard(){
+  var t = '';
+  renderCool();
+  applyBadGlitch();
+  harkenCheck();
+  if (game.game_over() || resigned) stopMusic();   // the match is over
+  document.getElementById('solside').textContent = '(' + (opp==='b' ? 'Black' : 'White') + ')';
+  document.getElementById('mineside').textContent = '(' + (me==='w' ? 'White' : 'Black') + ')';
+  if (spectate) t = spectateStatus();
+  else if (resigned) t = 'Alles resigned. ' + bot.name + ' wins.';
+  else if (game.in_checkmate()) t = game.turn()===me ? mateWord() + bot.name + ' wins.' : mateWord() + 'Alles wins!';
+  else if (game.in_draw()) t = 'Draw.';
+  else t = (game.turn()===me ? 'Your move, Alles' : bot.name + ' is thinking…') + (game.in_check()?' (check!)':'');
+  document.getElementById('status').textContent = t;
+  document.getElementById('board').classList.toggle('solboard', bot.id === 'solomon');   // Solomon's custom board
+  // Swap Solomon's picture: ahead by ~1.5 pawns (or mate) = confident, behind by that much (or mated) = stressed
+  var av = document.querySelector('.av[data-k="b"]');
+  if (!CALM) CALM = av.style.backgroundImage;
+  var sc = opp==='b' ? -evalPos() : evalPos();   // the score from Solomon's point of view
+  var winning = resigned || sc >= 150 || (game.in_checkmate() && game.turn()===me);
+  var losing = !resigned && (sc <= -150 || (game.in_checkmate() && game.turn()===opp));
+  setFace(av, faceOf(winning ? 'win' : losing ? 'lose' : 'calm'));
+  var aw = document.getElementById('solav');   // blue fire when gloating, red aura + CRITICAL when losing
+  aw.classList.toggle('fire', winning);
+  aw.classList.toggle('crit', losing);
+  var mw = document.getElementById('mineav');  // same effects for you, mirrored: you're gloating when he's losing, and vice versa
+  mw.classList.toggle('fire', losing);
+  mw.classList.toggle('crit', winning);
+  if (spectate){                                 // the second Solomon wears the same faces, mirrored
+    var ba = document.querySelector('.av[data-k="w"]');
+    setFace(ba, faceOf(losing ? 'win' : winning ? 'lose' : 'calm'));
+  }
+  // Pick what Solomon says: game over > mood change > the move that was just played
+  var mood = winning ? 'winning' : losing ? 'losing' : 'even', key;
+  if (resigned) key = 'playerResigns';
+  else if (game.game_over()) key = game.in_checkmate() ? (game.turn()===me ? 'solomonWins' : 'solomonLoses') : 'draw';
+  else if (mood !== prevMood) key = mood;
+  else key = pendingSay;
+  prevMood = mood; pendingSay = null;
+  var keyB = null;
+  if (spectate){                                 // the second Solomon talks too, in his own bubble
+    var moodB = losing ? 'winning' : winning ? 'losing' : 'even';
+    if (game.game_over()) keyB = game.in_checkmate() ? (game.turn()===me ? 'solomonLoses' : 'solomonWins') : 'draw';
+    else if (moodB !== prevMoodB) keyB = moodB;
+    else keyB = pendingSayB;
+    prevMoodB = moodB; pendingSayB = null;
+  }
+  if (key) say(key);
+  if (keyB){ if (key){ setTimeout(function(){ say(keyB, 'bubble2'); }, 700); } else say(keyB, 'bubble2'); }
+  var rb = document.getElementById('resign');
+  rb.disabled = resigned || spectate || game.game_over();
+  if (rb.disabled) rb.textContent = 'Resign';
+}
+
+// STEP 3: your clicks. First tap picks a piece, second tap picks where it goes
+function tap(n){
+  if (game.variant === 'solomon' && solomonTap(n)) return;
+  unlockAudio();
+  if (busy || resigned || spectate || game.game_over() || game.turn()!==me) return;
+  var p = game.get(n);
+  if (sel){
+    prepRating(sel, n, 'q');
+    var mv = game.move({from:sel,to:n,promotion:'q'});
+    if (mv){ last = mv; sel = null; pendingSay = (mv.exploded && mv.blasts.some(function(b){ return b.color === me; })) ? 'playerExplodes' : mv.captured ? 'playerCapture' : /\+/.test(mv.san) ? 'playerCheck' : null; checkSole(); busy = true; render(mv, function(){ busy = false; if (!game.game_over()) thinkThen(function(){ busy = true; engine(); }); }); return; }
+  }
+  sel = (p && p.color===me) ? n : null;
+  render();
+}
+
+// STEP 4: the engine. It scores positions (material + a little center bonus)
+function evalPos(){
+  var s = 0, bd = game.board();
+  for (var r=0;r<8;r++) for (var c=0;c<8;c++){
+    var p = bd[r][c]; if (!p) continue;
+    var center = 10 - (Math.abs(3.5-r)+Math.abs(3.5-c))*2.5;
+    var v = VAL[p.type] + (p.type==='p'||p.type==='n'||p.type==='b' ? center : 0);
+    s += p.color==='w' ? v : -v;
+  }
+  return s;
+}
+// (Solomon) ...then looks ahead: "if I move here, you'd reply there, then I'd..." (minimax with alpha-beta pruning)
+function search(depth, alpha, beta, maxing){
+  if (game.in_checkmate()) return maxing ? -99999-depth : 99999+depth;
+  if (game.in_draw()) return 0;
+  if (depth===0) return evalFor();
+  var ms = game.moves({verbose:true});
+  ms.sort(function(a,b){return (b.captured?VAL[b.captured]:0)-(a.captured?VAL[a.captured]:0)});
+  if (!ms.length) return 0;
+  var best = maxing ? -Infinity : Infinity;
+  for (var i=0;i<ms.length;i++){
+    game.move(ms[i]);
+    var v = search(depth-1,alpha,beta,!maxing);
+    game.undo();
+    if (maxing){ best=Math.max(best,v); alpha=Math.max(alpha,v); }
+    else { best=Math.min(best,v); beta=Math.min(beta,v); }
+    if (beta<=alpha) break;
+  }
+  return best;
+}
+// What should Solomon say about the move he just made? The first matching rule wins.
+function withTurn(fen, color){ var f = fen.split(' '); f[1] = color; f[3] = '-'; return f.join(' '); }
+// Can the piece on 'from' protect the friendly piece on 'target'? (pretend the target is an enemy: could it be captured?)
+function defends(fen, from, target){
+  try {
+    var g = new Chess(fen), t = g.get(target);
+    if (!t) return false;
+    g.remove(target); g.put({type:'n', color: t.color==='w' ? 'b' : 'w'}, target);
+    return g.moves({square: from, verbose:true}).some(function(m){ return m.to === target; });
+  } catch(e){ return false; }
+}
+// Did the move that was just made newly protect one of this Solomon's other pieces that was under attack?
+function protectsFriend(mv, fenBefore, col){
+  try {
+    var after = withTurn(game.fen(), col), bd = game.board(), threats = game.moves({verbose:true});
+    for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++){
+      var p = bd[r][c]; if (!p || p.color !== col || p.type === 'k') continue;
+      var sq = 'abcdefgh'[c] + (8-r);
+      if (sq === mv.to) continue;
+      var attacked = threats.some(function(m){ return m.to === sq && m.captured; });
+      if (attacked && defends(after, mv.to, sq) && !defends(fenBefore, mv.from, sq)) return true;
+    }
+  } catch(e){}
+  return false;
+}
+function realLines(key){           // true when the current bot has real lines for this moment (not a placeholder)
+  var a = (bot.lines || LINES)[key];
+  return !!(a && a.length && a[0].indexOf('Placeholder') < 0);
+}
+// List every moment that fits the move, most special first, then say the first one that has real lines.
+function pickMoveLine(mv, fenBefore, wasCheck, critBefore, col, chk){
+  col = col || opp;
+  var taken = solTaken[col], c = [], took = mv.captured || mv.kills > 0;
+  if (mv.exploded && mv.blasts.some(function(b){ return b.color === col; })) c.push('botExplodes');                           // Chimera: he just detonated a piece
+  if (game.variant && mv.piece === 'k' && wasCheck && mv.primed) c.push(mv.captured ? 'botKingCapturesEscape' : 'botKingFliesEscape');
+  if (mv.primed) c.push('botFumes');                                // Chimera: one of his pieces just hit 100%
+  var tookChecker = wasCheck && mv.captured && (chk ? chk.indexOf(mv.to) > -1 : (mv.piece !== 'k' || wasChecker(fenBefore, mv.to)));
+  if (tookChecker) c.push('solomonTakesChecker');
+  if (took && taken >= 4) c.push(taken >= 12 ? 'solomonTaken12' : taken >= 8 ? 'solomonTaken8' : 'solomonTaken4');
+  if (mv.hopped > 0) c.push('botFliesOver');                        // Chimera: flew over another piece
+  if (!game.variant && protectsFriend(mv, fenBefore, col)) c.push('solomonProtects');
+  if (mv.piece === 'b') c.push(critBefore ? 'solomonBishopCritical' : 'solomonBishop');
+  if (mv.piece === 'n') c.push('solomonKnight');
+  if (mv.piece === 'q') c.push('solomonQueen');
+  if (mv.piece === 'r') c.push('solomonRook');
+  if (wasCheck) c.push('solomonEscapesCheck');
+  if (mv.captured) c.push('solomonCapture');
+  if (/\+/.test(mv.san)) c.push('solomonCheck');
+  for (var i = 0; i < c.length; i++) if (realLines(c[i])) return c[i];
+  return c[0] || null;
+}
+// Bots that "think" (Deadman Danny takes 1 to 10 seconds) wait before moving, but give up if the game changed in the meantime
+function thinkDelay(){ return bot.think ? bot.think[0] + Math.random() * (bot.think[1] - bot.think[0]) : 60; }
+function thinkThen(fn){
+  clearTimeout(thinkTimer);
+  var tok = animTok;
+  thinkTimer = setTimeout(function(){ if (tok !== animTok || resigned || game.game_over()) return; fn(); }, thinkDelay());
+}
+// "All of his pieces except the king are gone": said once per game, if the bot has a line for it
+function checkSole(){
+  [opp, me].forEach(function(c){
+    if (soleSaid[c] || (c === me && !spectate) || !(bot.lines || LINES).botOnlyKing) return;
+    var bd = game.board(), n = 0, k = 0, r, cc, p;
+    for (r = 0; r < 8; r++) for (cc = 0; cc < 8; cc++){ p = bd[r][cc]; if (p && p.color === c){ n++; if (p.type === 'k') k++; } }
+    if (n === 1 && k === 1){ soleSaid[c] = true; if (c === opp) pendingSay = 'botOnlyKing'; else pendingSayB = 'botOnlyKing'; }
+  });
+}
+// SPECTATE MODE: names and status text when two Solomons play each other
+function mateWord(){ return game.variant === true ? 'King destroyed. ' : 'Checkmate. '; }
+function nameOf(c){ return c === opp ? bot.name : bot.name + ' II'; }
+function spectateStatus(){
+  if (game.in_checkmate()) return mateWord() + nameOf(game.turn()==='w' ? 'b' : 'w') + ' wins.';
+  if (game.in_draw()) return 'Draw.';
+  return nameOf(game.turn()) + ' is thinking…' + (game.in_check() ? ' (check!)' : '');
+}
+// One engine move after another, with a pause so you can follow along
+function stepSoon(ms){
+  clearTimeout(specTimer);
+  var tok = animTok;
+  specTimer = setTimeout(function(){
+    if (tok !== animTok || !spectate || busy || game.game_over()) return;
+    busy = true; engine(game.turn());
+  }, ms);
+}
+// The bottom seat is either you (Alles) or the second Solomon
+function setBottomLook(){
+  var a = document.querySelector('.av[data-k="w"]'), b2 = document.getElementById('bubble2');
+  if (spectate){
+    if (!botSaved) botSaved = {t: a.textContent, bg: a.style.backgroundImage};
+    document.getElementById('minename').textContent = bot.name + ' II';
+    document.getElementById('minesub').textContent = bot.sub;
+    b2.style.display = ''; b2.classList.remove('show'); b2.textContent = '';
+  } else {
+    if (botSaved){ a.textContent = botSaved.t; a.style.backgroundImage = botSaved.bg; botSaved = null; }
+    document.getElementById('minename').textContent = 'Alles';
+    document.getElementById('minesub').textContent = 'you';
+    b2.style.display = 'none'; b2.classList.remove('show');
+  }
+}
+// The engine plays for whichever color it's given (Solomon's color if none is given)
+function engine(col){
+  col = col || opp;
+  var other = col === 'w' ? 'b' : 'w';
+  var ms = game.moves({verbose:true}), bestMove = null, bestV = col==='b' ? Infinity : -Infinity;
+  ms.sort(function(a,b){return (b.captured?VAL[b.captured]:0)-(a.captured?VAL[a.captured]:0)});
+  if (bot.random || (bot.blunder && Math.random() < bot.blunder)){        // an impulsive move: grab a random capture or check
+    var pool = ms.filter(function(m){ return m.captured || m.exploded || /\+/.test(m.san); });
+    if (!pool.length || bot.random) pool = ms;
+    bestMove = pool[Math.floor(Math.random()*pool.length)];
+  } else for (var i=0;i<ms.length;i++){
+    game.move(ms[i]);
+    var v = search(harkenDepth()-1,-Infinity,Infinity,other==='w');   // after his move it's the other side's turn
+    game.undo();
+    v += (Math.random()-.5) * 2 * bot.noise;               // sloppier bots wobble their scores
+    var better = col==='b' ? v<bestV : v>bestV;           // Black wants the lowest score, White the highest
+    if (better || (v===bestV && Math.random()<0.35)){ bestV=v; bestMove=ms[i]; }   // ties: sometimes pick another, so games vary
+  }
+  if (bestMove){
+    var fenBefore = game.fen(), wasCheck = game.in_check(), chk = game.variant ? game.checkers() : null;
+    var sc0 = col==='b' ? -evalPos() : evalPos(), critBefore = !resigned && sc0 <= -150;
+    last = game.move(bestMove);
+    solTaken[col] += (last.kills !== undefined ? last.kills : (last.captured ? 1 : 0));
+    var line = pickMoveLine(last, fenBefore, wasCheck, critBefore, col, chk);
+    if (spectate && col !== opp) pendingSayB = line; else pendingSay = line;
+    checkSole();
+  }
+  if (bestMove && bot.glitch) rollGlitch();
+  if (bestMove && bot.harken) harkenMoved();
+  if (bestMove) render(last, function(){ busy = false; if (spectate) stepSoon(bot.think ? thinkDelay() : 900 * bot.speed); });
+  else { busy = false; render(); }
+}
+
+// Profile pictures: emoji by default, tap one to use your own photo
+var picker = document.createElement('input'), target = null;
+picker.type = 'file'; picker.accept = 'image/*';
+function setAv(a,u){ a.textContent=''; a.style.backgroundImage='url('+u+')'; }
+document.querySelectorAll('.av').forEach(function(a){
+  if (a.dataset.k==='b') return; // Solomon's pictures are fixed
+  try{ var s=localStorage.getItem('av-'+a.dataset.k); if(s) setAv(a,s); }catch(e){}
+  a.onclick = function(){ if (spectate) return; target=a; picker.click(); };
+});
+picker.onchange = function(){
+  var f = picker.files[0]; if(!f) return;
+  var rd = new FileReader(), img = new Image();
+  img.onload = function(){
+    var c=document.createElement('canvas'); c.width=c.height=96;
+    var s=Math.min(img.width,img.height);
+    c.getContext('2d').drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,96,96);
+    var u=c.toDataURL('image/jpeg',.8); setAv(target,u);
+    try{ localStorage.setItem('av-'+target.dataset.k,u); }catch(e){}
+  };
+  rd.onload = function(){ img.src = rd.result; };
+  rd.readAsDataURL(f); picker.value='';
+};
+
+document.getElementById('resign').onclick = function(){
+  var rb = this;
+  if (busy || resigned || game.game_over()) return;
+  if (rb.textContent === 'Resign'){            // 1st tap: ask to confirm (pages can't show pop-up dialogs)
+    rb.textContent = 'Sure? Tap again';
+    resignTimer = setTimeout(function(){ rb.textContent = 'Resign'; }, 3000);
+    return;
+  }
+  clearTimeout(resignTimer);                   // 2nd tap: resign for real
+  resigned = true; sel = null; animTok++; busy = false; render();
+};
+function newGame(){
+  game = bot.variant === 'solomon' ? new SolomonGame() : bot.variant ? new Chimera() : new Chess(); sel = last = null; unlockAudio(); busy = false; animTok++; firstBlood = false; resigned = false; solTaken = {w:0,b:0}; soleSaid = {w:false,b:false}; clearTimeout(specTimer); clearTimeout(thinkTimer);
+  clearTimeout(resignTimer); document.getElementById('resign').textContent = 'Resign';
+  prevMood = 'even'; pendingSay = 'start'; prevMoodB = 'even'; pendingSayB = spectate ? 'start' : null; moveLog = []; chatLog = []; badGlitch = null; harkenRage = 0; lastHarkenCheck = -1; render();
+  stopMusic(); startMusic();   // each new game restarts the song for your color
+  if (spectate) stepSoon(1500);                          // two Solomons: White opens after a short pause
+  else if (me === 'b') thinkThen(function(){ if (!game.history().length){ busy = true; engine(); } });   // White always moves first
+}
+document.getElementById('new').onclick = newGame;
+// Switch sides: you and Solomon swap colors, the board turns around, and a fresh game starts
+var swTimer = null;
+document.getElementById('switch').onclick = function(){
+  var btn = this;
+  if (busy && !spectate) return;
+  var midGame = game.history().length > 0 && !game.game_over() && !resigned;
+  if (midGame && btn.textContent === 'Switch sides'){        // 1st tap asks, since this restarts the game
+    btn.textContent = 'Sure? Resets game';
+    swTimer = setTimeout(function(){ btn.textContent = 'Switch sides'; }, 3000);
+    return;
+  }
+  clearTimeout(swTimer); btn.textContent = 'Switch sides';
+  me = me === 'w' ? 'b' : 'w'; opp = me === 'w' ? 'b' : 'w';
+  newGame();
+};
+// Opponent picker: choosing a bot starts a fresh game against it
+var botSel = document.getElementById('botsel');
+Object.keys(BOTS).forEach(function(k){
+  var o = document.createElement('option'); o.value = k;
+  o.textContent = BOTS[k].name + (BOTS[k].elo ? ' · ' + BOTS[k].elo : '');
+  botSel.appendChild(o);
+});
+botSel.onchange = function(){
+  var next = this.value, box = this;
+  if (next === bot.id) return;
+  if ((bot.lines || LINES).playerSkips){            // the bot you're leaving gets a parting line first
+    box.disabled = true; say('playerSkips');
+    setTimeout(function(){ box.disabled = false; bot = BOTS[next]; applyBot(); newGame(); }, 2800);
+    return;
+  }
+  bot = BOTS[next]; applyBot(); newGame();
+};
+// Let Solomon play: a second Solomon takes your seat and the two play each other (tap again to take your seat back)
+var spTimer = null;
+document.getElementById('spec').onclick = function(){
+  var btn = this, base = specLabel();
+  if (busy && !spectate) return;
+  var midGame = game.history().length > 0 && !game.game_over() && !resigned;
+  if (midGame && btn.textContent === base){                  // 1st tap asks, since this restarts the game
+    btn.textContent = 'Sure? Resets game';
+    spTimer = setTimeout(function(){ btn.textContent = base; }, 3000);
+    return;
+  }
+  clearTimeout(spTimer);
+  spectate = !spectate;
+  btn.textContent = specLabel();
+  setBottomLook(); newGame();
+};
+render();
+</script>
+<script>
+// Homepage links: chess.html?bot=danny (or solomon, pursuer) opens that opponent
+(function(){
+  if (typeof location === 'undefined' || typeof URLSearchParams === 'undefined') return;
+  var q = new URLSearchParams(location.search).get('bot');
+  if (q && BOTS[q] && q !== bot.id){ botSel.value = q; botSel.onchange(); }
+})();
+</script>
+</body>
+</html>
