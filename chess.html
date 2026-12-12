@@ -100,6 +100,7 @@ marquee.retro-mq{ display:block; background:black; color:lime; padding:7px; bord
 #board{ border:5px ridge white; border-radius:0; box-shadow:4px 4px 0 black; }
 .sq.sel{ box-shadow:inset 0 0 0 100px rgba(255,255,0,.6); }
 #status{ background:black; color:lime; border:3px inset white; font-weight:bold; }
+#savemsg{ text-align:center; font-weight:bold; color:black; min-height:1.2em; font-size:13px; margin-top:4px; }
 .bubble{ background:#ffff99; color:black; border:3px outset white; border-radius:0; }
 .bubble::before{ border-bottom-color:#ffff99; }
 .cool{ color:black; background:#ffff99; border:2px inset white; padding:4px; }
@@ -141,6 +142,7 @@ button:disabled{ opacity:.5; }
   <div class="name tall up"><span class="who"><span class="avwrap" id="mineav"><i class="av" data-k="w" title="Tap to change photo">🎮</i><b class="crit-t">CRITICAL</b></span><span id="minename">Alles</span> <small id="mineside">(White)</small></span><small id="minesub">you</small></div>
   <div class="bubble" id="bubble2" style="display:none"></div>
   <div id="status"></div>
+  <div id="savemsg"></div>
   <div class="rules" id="rules" style="display:none"></div>
   <div class="cool" id="cool" style="display:none"></div>
   <div class="solpop" id="solpromo" style="display:none"><div class="solbox"><b>Promote to</b>
@@ -154,6 +156,7 @@ button:disabled{ opacity:.5; }
   </div>
   <div class="btns"><select id="botsel" aria-label="Opponent"></select><button id="new">New game</button><button id="resign">Resign</button><button id="switch">Switch sides</button><button id="sharebtn">Share</button><button id="spec">Let Solomon play</button></div>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
 <script>
 /*
  * Copyright (c) 2020, Jeff Hlywa (jhlywa@gmail.com)
@@ -2510,6 +2513,7 @@ document.getElementById('shareload').onclick = function(){
   var tokens = (src.match(/N[a-h][1-8]|[a-h][1-8][a-h][1-8][qrbn]?/g) || []);
   if (!tokens.length){ setShareMsg('No moves found'); return; }
   newGame();                                         // start a clean game, then replay every move
+  gameFromShare = true;                              // replayed games are not saved
   for (var i = 0; i < tokens.length; i++){
     var t = tokens[i];
     if (t[0] === 'N'){
@@ -2630,6 +2634,43 @@ function showRating(label, sq){
   sqEl.appendChild(d);
   setTimeout(function(){ if (d.parentNode) d.parentNode.removeChild(d); }, 1600);
 }
+// ===== SAVING BOT GAMES TO YOUR ACCOUNT =====
+var sbClient = (typeof supabase !== 'undefined') ? supabase.createClient('https://jgxzdjbmmqrdadvbbsaz.supabase.co', 'sb_publishable_Zj3mJuhIYZ1BmWogiGajwA_16GGPQ09') : null;
+var gameTaken = {}, gameLost = {}, gameSaved = false, gameFromShare = false;
+function addCount(obj, type){ if (type) obj[type] = (obj[type] || 0) + 1; }
+// every move: who lost which piece (captures, and pieces destroyed by blasts)
+function trackCaptures(mv){
+  if (mv.captured){
+    if (mv.color === me) addCount(gameTaken, mv.captured); else addCount(gameLost, mv.captured);
+  }
+  (mv.blasts || []).forEach(function(b){
+    if (b.type){ if (b.color === me) addCount(gameLost, b.type); else addCount(gameTaken, b.type); }
+    b.pieces.forEach(function(p){ if (p.color === me) addCount(gameLost, p.type); else addCount(gameTaken, p.type); });
+  });
+}
+function maybeSaveGame(){
+  if (gameSaved || spectate || gameFromShare || !moveLog.length) return;
+  if (!(game.game_over() || resigned)) return;
+  gameSaved = true;
+  saveGame();
+}
+async function saveGame(){
+  if (!sbClient) return;
+  var got = await sbClient.auth.getUser();
+  var user = got.data && got.data.user;
+  if (!user) return;                                         // guests: nothing is saved
+  var result, termination;
+  if (resigned){ result = 'loss'; termination = 'Resigned'; }
+  else if (game.in_draw()){ result = 'draw'; termination = 'Draw'; }
+  else { result = game.turn() === me ? 'loss' : 'win'; termination = game.variant === true ? 'King destroyed' : 'Checkmate'; }
+  var row = {
+    user_id: user.id, mode: 'bot', opponent: bot.name, variant: bot.id,
+    color: me === 'w' ? 'white' : 'black', result: result, termination: termination,
+    moves: moveLog.join(' '), taken: gameTaken
+  };
+  var res = await sbClient.from('games').insert(row);
+  document.getElementById('savemsg').textContent = res.error ? 'Could not save this game: ' + res.error.message : 'Game saved to your account';
+}
 function playStinger(){
   if (!actx || !stingerBuf) return;
   try {
@@ -2655,6 +2696,7 @@ function animate(mv, el, done){
     if (pendingRating.label) showRating(pendingRating.label, mv.to);
     pendingRating = null;
   }
+  trackCaptures(mv);
   if (mv.from && mv.to) moveLog.push(mv.from + mv.to + (mv.promotion || ''));
   var tok = ++animTok, F = 'abcdefgh';
   function ix(n){ var i = (8 - parseInt(n[1],10))*8 + F.indexOf(n[0]); return me==='b' ? 63 - i : i; }
@@ -3400,6 +3442,7 @@ function afterBoard(){
   renderCool();
   applyBadGlitch();
   harkenCheck();
+  maybeSaveGame();
   if (game.game_over() || resigned) stopMusic();   // the match is over
   document.getElementById('solside').textContent = '(' + (opp==='b' ? 'Black' : 'White') + ')';
   document.getElementById('mineside').textContent = '(' + (me==='w' ? 'White' : 'Black') + ')';
@@ -3663,7 +3706,7 @@ document.getElementById('resign').onclick = function(){
 function newGame(){
   game = bot.variant === 'solomon' ? new SolomonGame() : bot.variant ? new Chimera() : new Chess(); sel = last = null; unlockAudio(); busy = false; animTok++; firstBlood = false; resigned = false; solTaken = {w:0,b:0}; soleSaid = {w:false,b:false}; clearTimeout(specTimer); clearTimeout(thinkTimer);
   clearTimeout(resignTimer); document.getElementById('resign').textContent = 'Resign';
-  prevMood = 'even'; pendingSay = 'start'; prevMoodB = 'even'; pendingSayB = spectate ? 'start' : null; moveLog = []; chatLog = []; badGlitch = null; harkenRage = 0; lastHarkenCheck = -1; render();
+  prevMood = 'even'; pendingSay = 'start'; prevMoodB = 'even'; pendingSayB = spectate ? 'start' : null; moveLog = []; chatLog = []; gameTaken = {}; gameLost = {}; gameSaved = false; gameFromShare = false; document.getElementById('savemsg').textContent = ''; badGlitch = null; harkenRage = 0; lastHarkenCheck = -1; render();
   stopMusic(); startMusic();   // each new game restarts the song for your color
   if (spectate) stepSoon(1500);                          // two Solomons: White opens after a short pause
   else if (me === 'b') thinkThen(function(){ if (!game.history().length){ busy = true; engine(); } });   // White always moves first
