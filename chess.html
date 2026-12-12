@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Alles vs Solomon: Chess</title>
+<meta name="claude:search" content="A playable chess game where you play White or Black against an engine, or let two engines play each other that always answers with its best-found move. Tap a piece, then a highlighted square. Looks like a simple wooden-style board with player names on each side. Similar to playing a chess computer.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E2%99%9F%3C/text%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -2831,6 +2832,17 @@ document.getElementById('offerDraw').onclick = async function(){
 };
 document.getElementById('acceptDraw').onclick = function(){ finishHuman('draw', 'Draw by agreement'); };
 
+// ===== YOUR PROFILE PICTURE ON THE BOARD =====
+async function loadAccountAvatar(){
+  if (!sbClient) return;
+  var got = await sbClient.auth.getUser(); var user = got.data && got.data.user;
+  if (!user) return;
+  var p = await sbClient.from('profiles').select('avatar_url').eq('id', user.id).maybeSingle();
+  if (!p.data || !p.data.avatar_url) return;
+  var a = document.querySelector('.av[data-k="w"]'); if (!a) return;
+  a.textContent = ''; a.style.backgroundImage = 'url("' + p.data.avatar_url + '")'; a.dataset.account = '1';
+}
+loadAccountAvatar();
 // ===== SAVING BOT GAMES TO YOUR ACCOUNT =====
 var sbClient = (typeof supabase !== 'undefined') ? supabase.createClient('https://jgxzdjbmmqrdadvbbsaz.supabase.co', 'sb_publishable_Zj3mJuhIYZ1BmWogiGajwA_16GGPQ09') : null;
 var gameTaken = {}, gameLost = {}, gameSaved = false, gameFromShare = false;
@@ -3882,7 +3894,7 @@ function setAv(a,u){ a.textContent=''; a.style.backgroundImage='url('+u+')'; }
 document.querySelectorAll('.av').forEach(function(a){
   if (a.dataset.k==='b') return; // Solomon's pictures are fixed
   try{ var s=localStorage.getItem('av-'+a.dataset.k); if(s) setAv(a,s); }catch(e){}
-  a.onclick = function(){ if (spectate) return; target=a; picker.click(); };
+  a.onclick = function(){ if (spectate) return; if (a.dataset.account){ location.href = 'settings.html'; return; } target=a; picker.click(); };
 });
 picker.onchange = function(){
   var f = picker.files[0]; if(!f) return;
