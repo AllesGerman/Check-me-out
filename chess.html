@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <title>Alles vs Solomon: Chess</title>
-<meta name="">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E2%99%9F%3C/text%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -144,6 +143,7 @@ button:disabled{ opacity:.5; }
   <div class="bubble" id="bubble2" style="display:none"></div>
   <div id="status"></div>
   <div id="savemsg"></div>
+  <div class="cool" id="clocks" style="display:none"></div>
   <div class="rules" id="rules" style="display:none"></div>
   <div class="cool" id="cool" style="display:none"></div>
   <div class="solpop" id="solpromo" style="display:none"><div class="solbox"><b>Promote to</b>
@@ -151,13 +151,20 @@ button:disabled{ opacity:.5; }
   <div class="solpop" id="solknight" style="display:none"><div class="solbox"><b>Make this pawn a knight?</b>
     <div class="btns"><button id="kyes">Make knight</button><button id="kno">Ignore</button></div></div></div>
   <div class="solpop" id="findpop" style="display:none"><div class="solbox"><b>Find a player</b>
-    <p>Choose a game mode:</p>
-    <div class="btns"><button id="findRegular">Regular</button><button id="findSolomon">Solomon's board</button><button id="findChimera">Chimera Mk 1</button><button id="findCancel">Cancel</button></div></div></div>
+    <div id="findStep1"><p>Choose a game mode:</p>
+      <div class="btns"><button id="findRegular">Regular</button><button id="findSolomon">Solomon's board</button><button id="findChimera">Chimera Mk 1</button><button id="findCancel">Cancel</button></div></div>
+    <div id="findStep2" style="display:none"><p>Mode: <b id="findModeName"></b><br>Choose a time control:</p>
+      <div class="btns"><button id="tcBullet">Bullet<br>1 min each</button><button id="tcBlitz">Blitz<br>3 min each</button><button id="tcRapid">Rapid<br>10 min each</button><button id="tcNone">None<br>no clock</button></div>
+      <div class="btns"><button id="backMode">Back</button></div></div>
+    <div id="findStep3" style="display:none"><p>Searching for an opponent…</p>
+      <div class="btns"><button id="searchCancel">Cancel search</button></div></div>
+  </div></div>
   <div class="share" id="share" style="display:none">
     <textarea id="sharetxt" rows="4" spellcheck="false" placeholder="Paste moves here to load a game"></textarea>
     <div class="btns"><button id="sharecopy">Copy moves</button><button id="shareload">Load moves</button></div>
     <div class="sharemsg" id="sharemsg"></div>
   </div>
+  <div class="btns" id="humanBtns" style="display:none"><button id="offerDraw">Offer draw</button><button id="acceptDraw" style="display:none">Accept draw</button></div>
   <div class="btns"><select id="botsel" aria-label="Opponent"></select><button id="new">New game</button><button id="resign">Resign</button><button id="switch">Switch sides</button><button id="sharebtn">Share</button><button id="spec">Let Solomon play</button></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
@@ -2072,6 +2079,7 @@ var LINES = {
 };
 var prevMood = 'even', pendingSay = 'start', resigned = false, resignTimer = null, solTaken = {w:0,b:0}, spectate = false, specTimer = null, prevMoodB = 'even', pendingSayB = null, botSaved = null, soleSaid = {w:false,b:false}, thinkTimer = null;
 function say(key, id){
+  if (humanGame) return;
   var arr = (bot.lines || LINES)[key]; if (!arr || !arr.length) return;
   var b = document.getElementById(id || 'bubble');
   var said = arr[Math.floor(Math.random()*arr.length)];
@@ -2419,7 +2427,7 @@ function openKnight(n){
 document.getElementById('pq').onclick = function(){ closeSolPops(); solomonMove(solPromoFrom, solPromoTo, 'q'); };
 document.getElementById('pr').onclick = function(){ closeSolPops(); solomonMove(solPromoFrom, solPromoTo, 'r'); };
 document.getElementById('pcancel').onclick = function(){ closeSolPops(); sel = null; render(); };
-document.getElementById('kyes').onclick = function(){ if (solKnightSq && game.promoteKnight(solKnightSq)){ moveLog.push('N' + solKnightSq); pendingSay = null; } closeSolPops(); render(); };
+document.getElementById('kyes').onclick = function(){ if (solKnightSq && game.promoteKnight(solKnightSq)){ moveLog.push('N' + solKnightSq); pendingSay = null; if (humanGame) sendHumanToken('N' + solKnightSq, false); } closeSolPops(); render(); };
 document.getElementById('kno').onclick = function(){ closeSolPops(); };
 // long-press a pawn (500 ms) for the knight popup; you can ignore it and move as normal
 (function(){
@@ -2511,7 +2519,7 @@ document.getElementById('sharecopy').onclick = function(){
   } else { box.select(); try { document.execCommand('copy'); setShareMsg('Copied'); } catch(e){ setShareMsg('Select and copy the text above'); } }
 };
 document.getElementById('shareload').onclick = function(){
-  if (busy || spectate){ setShareMsg('Finish the current move first'); return; }
+  if (busy || spectate || humanGame){ setShareMsg('Finish the current move first'); return; }
   var src = document.getElementById('sharetxt').value, mm = src.match(/^Moves:(.*)$/m);
   src = mm ? mm[1] : src;                             // a full record: only read the Moves line
   var tokens = (src.match(/N[a-h][1-8]|[a-h][1-8][a-h][1-8][qrbn]?/g) || []);
@@ -2638,20 +2646,191 @@ function showRating(label, sq){
   sqEl.appendChild(d);
   setTimeout(function(){ if (d.parentNode) d.parentNode.removeChild(d); }, 1600);
 }
-// ===== FIND A PLAYER: choose the rules, then look for an opponent =====
-var FIND_MODES = {
-  regular:  'Regular (classic rules)',
-  solomon:  "Solomon's board (Solomon's rules)",
-  chimera:  'Chimera Mk 1 (Deadman Danny\'s rules)'
-};
-function findPlayer(mode){
-  document.getElementById('findpop').style.display = 'none';
-  document.getElementById('savemsg').textContent = 'Looking for a player: ' + FIND_MODES[mode] + '. Player matching is not live yet.';
+// ===== FIND A PLAYER: mode, time control, then a real opponent =====
+var findMode = null, findChannel = null, waitingMatchId = null, humanGame = null, applyingRemote = false, humanTicker = null;
+var TIME_MS = { bullet: 60000, blitz: 180000, rapid: 600000, none: null };
+var MODE_NAMES = { regular: 'Regular', solomon: "Solomon's board", chimera: 'Chimera Mk 1' };
+function setFindMsg(t){ document.getElementById('savemsg').textContent = t; }
+function showFindStep(n){ [1, 2, 3].forEach(function(i){ document.getElementById('findStep' + i).style.display = i === n ? '' : 'none'; }); }
+function openFindPop(){ document.getElementById('findpop').style.display = 'flex'; showFindStep(1); }
+function closeFindPop(){ document.getElementById('findpop').style.display = 'none'; }
+async function currentUser(){ var r = await sbClient.auth.getUser(); return r.data && r.data.user; }
+function pickMode(mode){ findMode = mode; document.getElementById('findModeName').textContent = MODE_NAMES[mode]; showFindStep(2); }
+document.getElementById('findRegular').onclick = function(){ pickMode('regular'); };
+document.getElementById('findSolomon').onclick = function(){ pickMode('solomon'); };
+document.getElementById('findChimera').onclick = function(){ pickMode('chimera'); };
+document.getElementById('findCancel').onclick = closeFindPop;
+document.getElementById('backMode').onclick = function(){ showFindStep(1); };
+document.getElementById('tcBullet').onclick = function(){ startSearch(findMode, 'bullet'); };
+document.getElementById('tcBlitz').onclick = function(){ startSearch(findMode, 'blitz'); };
+document.getElementById('tcRapid').onclick = function(){ startSearch(findMode, 'rapid'); };
+document.getElementById('tcNone').onclick = function(){ startSearch(findMode, 'none'); };
+document.getElementById('searchCancel').onclick = cancelSearch;
+
+async function startSearch(mode, tc){
+  if (!sbClient){ closeFindPop(); setFindMsg('Accounts are not available right now.'); return; }
+  var user = await currentUser();
+  if (!user){ closeFindPop(); setFindMsg('Log in first to play a player (see Settings).'); return; }
+  showFindStep(3);
+  var w = await sbClient.from('matches').select('*').eq('status', 'waiting').eq('mode', mode).eq('time_control', tc).order('created_at', {ascending: true}).limit(10);
+  if (w.error){ closeFindPop(); setFindMsg(w.error.message); return; }
+  var open = (w.data || []).find(function(m){ return (m.white_id || m.black_id) !== user.id; });
+  if (open){                                                      // someone is already waiting: take the other colour
+    var slot = open.white_id ? 'black_id' : 'white_id';
+    var upd = {status: 'active'}; upd[slot] = user.id;
+    var j = await sbClient.from('matches').update(upd).eq('id', open.id).eq('status', 'waiting').is(slot, null).select();
+    if (!j.error && j.data && j.data.length){ await beginMatch(j.data[0], user); return; }
+  }
+  var mine = Math.random() < 0.5 ? 'white_id' : 'black_id';      // random colour for the one who waits
+  var row = {mode: mode, time_control: tc, status: 'waiting', ply: 0, moves: '', white_ms: TIME_MS[tc], black_ms: TIME_MS[tc]};
+  row[mine] = user.id;
+  var c = await sbClient.from('matches').insert(row).select().single();
+  if (c.error){ closeFindPop(); setFindMsg(c.error.message); return; }
+  waitingMatchId = c.data.id;
+  findChannel = sbClient.channel('match-' + c.data.id).on('postgres_changes', {event: 'UPDATE', schema: 'public', table: 'matches', filter: 'id=eq.' + c.data.id}, function(p){
+    if (p.new && p.new.status === 'active') beginMatch(p.new, user);
+  }).subscribe();
 }
-document.getElementById('findRegular').onclick = function(){ findPlayer('regular'); };
-document.getElementById('findSolomon').onclick = function(){ findPlayer('solomon'); };
-document.getElementById('findChimera').onclick = function(){ findPlayer('chimera'); };
-document.getElementById('findCancel').onclick = function(){ document.getElementById('findpop').style.display = 'none'; };
+async function cancelSearch(){
+  if (waitingMatchId){ await sbClient.from('matches').delete().eq('id', waitingMatchId).eq('status', 'waiting'); waitingMatchId = null; }
+  if (findChannel){ sbClient.removeChannel(findChannel); findChannel = null; }
+  closeFindPop();
+  setFindMsg('Search cancelled.');
+}
+
+async function beginMatch(row, user){
+  if (humanGame) return;
+  if (findChannel){ sbClient.removeChannel(findChannel); findChannel = null; }
+  waitingMatchId = null; closeFindPop();
+  var myC = row.white_id === user.id ? 'w' : 'b', oppC = myC === 'w' ? 'b' : 'w';
+  var oppId = myC === 'w' ? row.black_id : row.white_id;
+  var p = await sbClient.from('profiles').select('username').eq('id', oppId).maybeSingle();
+  var oppName = (p.data && p.data.username) || 'Opponent';
+  humanGame = {id: row.id, mode: row.mode, tc: row.time_control, me: myC, opp: oppC, oppName: oppName, myId: user.id,
+    ply: 0, clock: row.time_control === 'none' ? null : {w: row.white_ms, b: row.black_ms}, lastAt: Date.now(),
+    over: false, saved: false, drawFromOpp: false, drawSent: false, timeoutSent: false};
+  humanGame.channel = sbClient.channel('match-' + row.id).on('postgres_changes', {event: '*', schema: 'public', table: 'matches', filter: 'id=eq.' + row.id}, function(p){ onMatchChange(p.new); }).subscribe();
+  me = myC; opp = oppC;
+  bot = {id: 'human', name: oppName, short: oppName, elo: '', sub: 'player · ' + row.time_control, depth: 2, noise: 0, aggro: 0, blunder: 0, speed: 1,
+         variant: row.mode === 'solomon' ? 'solomon' : (row.mode === 'chimera' ? true : undefined), lines: null, rules: '',
+         faces: {calm: {emoji: '\ud83e\uddd1'}, win: {emoji: '\ud83e\uddd1'}, lose: {emoji: '\ud83e\uddd1'}}};
+  applyBot();
+  newGame();
+  setHumanLocks(true);
+  document.getElementById('humanBtns').style.display = '';
+  setFindMsg('Matched with ' + oppName + '. You play ' + (myC === 'w' ? 'White' : 'Black') + '.');
+  if (row.moves) applyTokens(row.moves.split(' '));
+  startTicker();
+}
+function setHumanLocks(on){
+  ['botsel', 'switch', 'spec', 'sharebtn'].forEach(function(id){ var el = document.getElementById(id); if (el) el.disabled = on; });
+}
+function leaveHuman(){
+  stopTicker();
+  if (humanGame && humanGame.channel) sbClient.removeChannel(humanGame.channel);
+  humanGame = null; me = 'w'; opp = 'b';
+  setHumanLocks(false);
+  document.getElementById('humanBtns').style.display = 'none';
+  document.getElementById('clocks').style.display = 'none';
+}
+// every change to the match arrives here: new moves, a draw offer, or the end
+function onMatchChange(row){
+  var h = humanGame; if (!h || !row || row.id !== h.id) return;
+  h.drawFromOpp = !!row.draw_by && row.draw_by !== h.myId;
+  updateHumanButtons();
+  var tokens = row.moves ? row.moves.split(' ') : [];
+  if (tokens.length > h.ply){
+    if (h.clock){ h.clock = {w: row.white_ms, b: row.black_ms}; h.lastAt = Date.parse(row.last_at) || Date.now(); }
+    applyTokens(tokens);
+  }
+  if (row.status === 'finished' && !h.over){
+    h.over = true; stopTicker();
+    saveHumanGame(row.winner, row.termination);
+    setFindMsg('Match over: ' + (row.termination || 'finished') + '.');
+  }
+}
+// play the moves we don't have yet (silently, except the last one, which is animated)
+function applyTokens(list){
+  var h = humanGame; if (!h) return;
+  var lastIndex = list.length - 1, drawn = false;
+  for (var i = h.ply; i < list.length; i++){
+    var t = list[i]; if (!t) continue;
+    applyingRemote = true;
+    if (t[0] === 'N'){
+      game.promoteKnight(t.slice(1));
+      moveLog.push(t);
+    } else {
+      var mo = game.move(t.length === 5 ? {from: t.slice(0, 2), to: t.slice(2, 4), promotion: t[4]} : {from: t.slice(0, 2), to: t.slice(2, 4)});
+      if (!mo){ applyingRemote = false; break; }
+      if (i === lastIndex){ render(mo); drawn = true; }      // the board animates it, and records it
+      else { trackCaptures(mo); moveLog.push(t); }
+    }
+    applyingRemote = false;
+    h.ply = i + 1;
+  }
+  if (!drawn) render();
+}
+// our move (or knight promotion) goes to the match; if someone else moved first, catch up
+async function sendHumanToken(token, isMove){
+  var h = humanGame; if (!h || h.over) return;
+  var now = Date.now(), upd = {moves: moveLog.join(' '), ply: moveLog.length, draw_by: null};
+  if (isMove){
+    if (h.clock){ h.clock[h.me] = Math.max(0, h.clock[h.me] - (now - h.lastAt)); upd.white_ms = h.clock.w; upd.black_ms = h.clock.b; }
+    h.lastAt = now; upd.last_at = new Date(now).toISOString();
+  }
+  var r = await sbClient.from('matches').update(upd).eq('id', h.id).eq('ply', moveLog.length - 1).select();
+  h.ply = moveLog.length;
+  if (r.error || !r.data || !r.data.length){
+    var fresh = await sbClient.from('matches').select('*').eq('id', h.id).single();
+    if (fresh.data) onMatchChange(fresh.data);
+  }
+}
+async function resyncHuman(){ var h = humanGame; if (!h) return; var r = await sbClient.from('matches').select('*').eq('id', h.id).single(); if (r.data) onMatchChange(r.data); }
+
+// the game is over for us: tell the match, and save our own record
+async function finishHuman(winner, termination){
+  var h = humanGame; if (!h || h.over) return;
+  h.over = true; stopTicker();
+  await sbClient.from('matches').update({status: 'finished', winner: winner, termination: termination}).eq('id', h.id);
+  saveHumanGame(winner, termination);
+  setFindMsg('Match over: ' + termination + '.');
+}
+async function saveHumanGame(winner, termination){
+  var h = humanGame; if (!h || h.saved) return; h.saved = true;
+  var got = await sbClient.auth.getUser(); var user = got.data && got.data.user; if (!user) return;
+  var result = winner === 'draw' ? 'draw' : (winner === h.me ? 'win' : 'loss');
+  var row = {user_id: user.id, mode: 'human', opponent: h.oppName, variant: h.mode, color: h.me === 'w' ? 'white' : 'black',
+             result: result, termination: termination, moves: moveLog.join(' '), taken: gameTaken};
+  var res = await sbClient.from('games').insert(row);
+  setFindMsg(res.error ? 'Could not save this game: ' + res.error.message : 'Game saved to your account');
+}
+// clocks: the side to move counts down from the last move
+function startTicker(){ stopTicker(); humanTicker = setInterval(tickHuman, 500); }
+function stopTicker(){ if (humanTicker){ clearInterval(humanTicker); humanTicker = null; } }
+function fmtMs(ms){ ms = Math.max(0, ms); var s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60); }
+function tickHuman(){
+  var h = humanGame; if (!h || h.over) return;
+  var box = document.getElementById('clocks');
+  if (!h.clock){ box.style.display = 'none'; return; }
+  var side = game.turn(), elapsed = Date.now() - h.lastAt;
+  var mine = h.clock[h.me] - (side === h.me ? elapsed : 0), theirs = h.clock[h.opp] - (side === h.opp ? elapsed : 0);
+  box.style.display = ''; box.textContent = 'You ' + fmtMs(mine) + '    ' + h.oppName + ' ' + fmtMs(theirs);
+  var left = h.clock[side] - elapsed;
+  if (left <= 0 && !h.timeoutSent){ h.timeoutSent = true; finishHuman(side === 'w' ? 'b' : 'w', 'Time'); }
+}
+function updateHumanButtons(){
+  var h = humanGame; if (!h) return;
+  document.getElementById('acceptDraw').style.display = (h.drawFromOpp && !h.over) ? '' : 'none';
+  document.getElementById('offerDraw').disabled = h.drawSent || h.over;
+}
+document.getElementById('offerDraw').onclick = async function(){
+  var h = humanGame; if (!h || h.over) return;
+  h.drawSent = true; updateHumanButtons();
+  await sbClient.from('matches').update({draw_by: h.myId}).eq('id', h.id);
+  setFindMsg('Draw offered. Waiting for your opponent.');
+};
+document.getElementById('acceptDraw').onclick = function(){ finishHuman('draw', 'Draw by agreement'); };
+
 // ===== SAVING BOT GAMES TO YOUR ACCOUNT =====
 var sbClient = (typeof supabase !== 'undefined') ? supabase.createClient('https://jgxzdjbmmqrdadvbbsaz.supabase.co', 'sb_publishable_Zj3mJuhIYZ1BmWogiGajwA_16GGPQ09') : null;
 var gameTaken = {}, gameLost = {}, gameSaved = false, gameFromShare = false;
@@ -2667,6 +2846,12 @@ function trackCaptures(mv){
   });
 }
 function maybeSaveGame(){
+  if (humanGame){
+    if (humanGame.over || !game.game_over()) return;
+    var w = game.in_draw() ? 'draw' : (game.turn() === humanGame.me ? humanGame.opp : humanGame.me);
+    finishHuman(w, game.in_draw() ? 'Draw' : (game.variant === true ? 'King destroyed' : 'Checkmate'));
+    return;
+  }
   if (gameSaved || spectate || gameFromShare || !moveLog.length) return;
   if (!(game.game_over() || resigned)) return;
   gameSaved = true;
@@ -2716,6 +2901,7 @@ function animate(mv, el, done){
   }
   trackCaptures(mv);
   if (mv.from && mv.to) moveLog.push(mv.from + mv.to + (mv.promotion || ''));
+  if (humanGame && mv.color === me && !applyingRemote) sendHumanToken(mv.from + mv.to + (mv.promotion || ''), true);
   var tok = ++animTok, F = 'abcdefgh';
   function ix(n){ var i = (8 - parseInt(n[1],10))*8 + F.indexOf(n[0]); return me==='b' ? 63 - i : i; }
   if (game.variant === true) playLaunch();
@@ -3609,6 +3795,7 @@ function pickMoveLine(mv, fenBefore, wasCheck, critBefore, col, chk){
 // Bots that "think" (Deadman Danny takes 1 to 10 seconds) wait before moving, but give up if the game changed in the meantime
 function thinkDelay(){ return bot.think ? bot.think[0] + Math.random() * (bot.think[1] - bot.think[0]) : 60; }
 function thinkThen(fn){
+  if (humanGame) return;
   clearTimeout(thinkTimer);
   var tok = animTok;
   thinkTimer = setTimeout(function(){ if (tok !== animTok || resigned || game.game_over()) return; fn(); }, thinkDelay());
@@ -3656,6 +3843,7 @@ function setBottomLook(){
 }
 // The engine plays for whichever color it's given (Solomon's color if none is given)
 function engine(col){
+  if (humanGame) return;
   col = col || opp;
   var other = col === 'w' ? 'b' : 'w';
   var ms = game.moves({verbose:true}), bestMove = null, bestV = col==='b' ? Infinity : -Infinity;
@@ -3719,7 +3907,9 @@ document.getElementById('resign').onclick = function(){
     return;
   }
   clearTimeout(resignTimer);                   // 2nd tap: resign for real
-  resigned = true; sel = null; animTok++; busy = false; render();
+  resigned = true; sel = null; animTok++; busy = false;
+  if (humanGame) finishHuman(humanGame.opp, 'Resigned');
+  render();
 };
 function newGame(){
   game = bot.variant === 'solomon' ? new SolomonGame() : bot.variant ? new Chimera() : new Chess(); sel = last = null; unlockAudio(); busy = false; animTok++; firstBlood = false; resigned = false; solTaken = {w:0,b:0}; soleSaid = {w:false,b:false}; clearTimeout(specTimer); clearTimeout(thinkTimer);
@@ -3729,7 +3919,13 @@ function newGame(){
   if (spectate) stepSoon(1500);                          // two Solomons: White opens after a short pause
   else if (me === 'b') thinkThen(function(){ if (!game.history().length){ busy = true; engine(); } });   // White always moves first
 }
-document.getElementById('new').onclick = newGame;
+document.getElementById('new').onclick = function(){
+  if (humanGame){
+    if (!humanGame.over){ setFindMsg('Finish your match first (resign or draw).'); return; }
+    leaveHuman(); bot = BOTS.solomon; botSel.value = 'solomon'; applyBot();
+  }
+  newGame();
+};
 // Switch sides: you and Solomon swap colors, the board turns around, and a fresh game starts
 var swTimer = null;
 document.getElementById('switch').onclick = function(){
@@ -3756,7 +3952,11 @@ var findOpt = document.createElement('option'); findOpt.value = 'find'; findOpt.
 botSel.appendChild(findOpt);
 botSel.onchange = function(){
   var next = this.value, box = this;
-  if (next === 'find'){ box.value = bot.id; document.getElementById('findpop').style.display = 'flex'; return; }
+  if (humanGame){
+    if (!humanGame.over){ box.value = bot.id; setFindMsg('Finish your match first (resign or draw).'); return; }
+    leaveHuman();
+  }
+  if (next === 'find'){ box.value = bot.id; openFindPop(); return; }
   if (next === bot.id) return;
   if ((bot.lines || LINES).playerSkips){            // the bot you're leaving gets a parting line first
     box.disabled = true; say('playerSkips');
