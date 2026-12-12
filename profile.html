@@ -20,6 +20,10 @@
   .stats { margin-top:12px; background:white; color:black; border:2px inset #888; padding:12px; }
   .stats div { display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px dotted #aaa; }
   .stats div:last-child { border-bottom:0; }
+  h2.sec { font-size:16px; margin:18px 0 4px; }
+  .taken { margin-top:6px; background:white; color:black; border:2px inset #888; padding:12px; }
+  .taken div { display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px dotted #aaa; }
+  .taken div:last-child { border-bottom:0; }
   .msg { min-height:1.4em; margin-top:12px; font-weight:bold; text-align:center; }
   .err { color:#aa0000; }
   .links { display:flex; justify-content:space-between; margin-top:16px; font-size:14px; }
@@ -58,6 +62,8 @@
   </div>
 
   <div class="stats" id="stats"></div>
+  <h2 class="sec">Pieces taken</h2>
+  <div class="taken" id="taken"></div>
   <div class="msg" id="msg"></div>
 
   <div class="links">
@@ -85,6 +91,23 @@
     return { played, wins, losses, draws, rate };
   }
 
+  const PIECE_NAMES = { p:'Pawns', n:'Knights', b:'Bishops', r:'Rooks', q:'Queens' };
+  function renderTaken(){
+    const list = filter === 'all' ? games : games.filter(g => g.mode === filter);
+    const totals = {};
+    list.forEach(g => Object.entries(g.taken || {}).forEach(([type, n]) => { totals[type] = (totals[type] || 0) + n; }));
+    const box = $('taken');
+    box.innerHTML = '';
+    let any = false;
+    Object.keys(PIECE_NAMES).forEach(type => {
+      const row = document.createElement('div');
+      const a = document.createElement('span'); a.textContent = PIECE_NAMES[type];
+      const b = document.createElement('b'); b.textContent = totals[type] || 0;
+      row.append(a, b); box.appendChild(row);
+      if (totals[type]) any = true;
+    });
+    if (!any){ const none = document.createElement('div'); none.textContent = 'No pieces taken yet'; box.appendChild(none); }
+  }
   function renderStats(){
     const list = filter === 'all' ? games : games.filter(g => g.mode === filter);
     const s = summarize(list);
@@ -96,6 +119,7 @@
       const b = document.createElement('b'); b.textContent = value;
       row.append(a, b); $('stats').appendChild(row);
     });
+    renderTaken();
     ['tabBot', 'tabHuman', 'tabAll'].forEach(id => $(id).classList.remove('on'));
     $({ bot: 'tabBot', human: 'tabHuman', all: 'tabAll' }[filter]).classList.add('on');
   }
@@ -126,7 +150,7 @@
       $('avatar').textContent = ''; $('avatar').style.backgroundImage = 'url("' + profile.avatar_url + '")';
     }
 
-    const { data: rows, error: gErr } = await sb.from('games').select('mode, result').eq('user_id', profile.id);
+    const { data: rows, error: gErr } = await sb.from('games').select('mode, result, taken').eq('user_id', profile.id);
     if (gErr){ $('msg').textContent = gErr.message; $('msg').className = 'msg err'; return; }
     games = rows || [];
     renderStats();
