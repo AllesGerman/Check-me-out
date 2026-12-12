@@ -36,6 +36,12 @@
 .btn{display:inline-block}
 h2{font-size:16px;margin:18px 0 6px}
 .soon{padding-left:20px;color:#333}
+.pics{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.pic{flex:1;min-width:90px;text-align:center;font-size:13px}
+.prev{width:84px;height:84px;margin:0 auto 6px;border:3px ridge white;background:#ffff99 center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:12px;color:#555}
+.pic input{width:100%;font-size:11px;margin-top:6px}
+.topbar-av{width:26px;height:26px;border:2px ridge white;object-fit:cover;vertical-align:middle;margin-right:6px;background:#ffff99}
+.msg.ok{color:#006600}
 </style>
 </head>
 <body>
@@ -61,6 +67,17 @@ h2{font-size:16px;margin:18px 0 6px}
     </div>
   </div>
 
+  <div id="pics" style="display:none">
+    <h2>Profile pictures</h2>
+    <p>Your calm picture shows on your profile and in the top bar. Gloating and critical show in the game when you're ahead or behind.</p>
+    <div class="pics">
+      <div class="pic"><div class="prev" id="prev-calm"></div><b>Calm</b><input type="file" accept="image/*" data-mood="calm"></div>
+      <div class="pic"><div class="prev" id="prev-gloat"></div><b>Gloating</b><input type="file" accept="image/*" data-mood="gloat"></div>
+      <div class="pic"><div class="prev" id="prev-crit"></div><b>Critical</b><input type="file" accept="image/*" data-mood="crit"></div>
+    </div>
+    <div class="msg" id="picmsg"></div>
+  </div>
+
   <h2>Coming soon</h2>
   <ul class="soon">
     <li>Sound volume</li>
@@ -83,12 +100,61 @@ h2{font-size:16px;margin:18px 0 6px}
     const { data: { user } } = await sb.auth.getUser();
     // not logged in: Settings goes to the account page, where you log in
     if (!user){ location.replace('account.html'); return; }
-    const { data: profile } = await sb.from('profiles').select('username').eq('id', user.id).maybeSingle();
+    const { data: profile } = await sb.from('profiles').select('username, avatar_url, mood_gloat, mood_crit').eq('id', user.id).maybeSingle();
     $('loading').style.display = 'none';
     $('mine').style.display = '';
     $('uname').textContent = profile ? profile.username : '(not chosen yet)';
     $('email').textContent = user.email;
+    if (profile){
+      $('pics').style.display = '';
+      showPreview('calm', profile.avatar_url);
+      showPreview('gloat', profile.mood_gloat);
+      showPreview('crit', profile.mood_crit);
+    }
+    window.__user = user;
   }
+
+  // ----- profile pictures -----
+  const COLUMN = { calm: 'avatar_url', gloat: 'mood_gloat', crit: 'mood_crit' };
+  function showPreview(mood, url){
+    const el = $('prev-' + mood);
+    if (url){ el.textContent = ''; el.style.backgroundImage = 'url("' + url + '")'; }
+  }
+  // crop the picture to a centred square, 256 pixels, as a JPEG
+  function squareJpeg(file){
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const side = Math.min(img.width, img.height), c = document.createElement('canvas');
+        c.width = c.height = 256;
+        c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 256, 256);
+        c.toBlob(b => b ? resolve(b) : reject(new Error('could not read that picture')), 'image/jpeg', 0.85);
+      };
+      img.onerror = () => reject(new Error('that file is not a picture'));
+      img.src = URL.createObjectURL(file);
+    });
+  }
+  document.querySelectorAll('.pic input').forEach(input => {
+    input.onchange = async () => {
+      const file = input.files[0], mood = input.dataset.mood, user = window.__user;
+      if (!file || !user) return;
+      $('picmsg').textContent = 'Uploading…'; $('picmsg').className = 'msg';
+      try {
+        const blob = await squareJpeg(file);
+        const path = user.id + '/' + mood + '.jpg';               // your own folder only
+        const up = await sb.storage.from('avatars').upload(path, blob, { upsert: true, contentType: 'image/jpeg' });
+        if (up.error) throw up.error;
+        const url = sb.storage.from('avatars').getPublicUrl(path).data.publicUrl + '?v=' + Date.now();
+        const change = {}; change[COLUMN[mood]] = url;
+        const saved = await sb.from('profiles').update(change).eq('id', user.id);
+        if (saved.error) throw saved.error;
+        showPreview(mood, url);
+        $('picmsg').textContent = 'Saved'; $('picmsg').className = 'msg ok';
+      } catch (e) {
+        $('picmsg').textContent = e.message || String(e); $('picmsg').className = 'msg err';
+      }
+    };
+  });
 
   $('logoutBtn').onclick = async () => {
     await sb.auth.signOut();
@@ -96,6 +162,23 @@ h2{font-size:16px;margin:18px 0 6px}
   };
 
   load();
+</script>
+<script>
+// Top bar: shows your profile picture (the calm one) when you're logged in
+(function(){
+  if (typeof supabase === 'undefined') return;
+  const sb = supabase.createClient('https://jgxzdjbmmqrdadvbbsaz.supabase.co', 'sb_publishable_Zj3mJuhIYZ1BmWogiGajwA_16GGPQ09');
+  sb.auth.getUser().then(async ({ data: { user } }) => {
+    if (!user) return;
+    const { data } = await sb.from('profiles').select('avatar_url').eq('id', user.id).maybeSingle();
+    if (!data || !data.avatar_url) return;
+    const link = document.querySelector('.topbar a[data-page="profile"]');
+    if (!link) return;
+    const img = document.createElement('img');
+    img.src = data.avatar_url; img.alt = ''; img.className = 'topbar-av';
+    link.prepend(img);
+  }).catch(function(){});
+})();
 </script>
 </body>
 </html>
