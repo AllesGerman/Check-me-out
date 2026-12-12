@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Alles vs Solomon: Chess</title>
-<meta name="claude:search" content="A playable chess game where you play White or Black against an engine, or let two engines play each other that always answers with its best-found move. Tap a piece, then a highlighted square. Looks like a simple wooden-style board with player names on each side. Similar to playing a chess computer.">
+<meta name="">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E2%99%9F%3C/text%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -150,6 +150,9 @@ button:disabled{ opacity:.5; }
     <div class="btns"><button id="pq">&#9819; Queen</button><button id="pr">&#9820; Rook</button><button id="pcancel">Cancel</button></div></div></div>
   <div class="solpop" id="solknight" style="display:none"><div class="solbox"><b>Make this pawn a knight?</b>
     <div class="btns"><button id="kyes">Make knight</button><button id="kno">Ignore</button></div></div></div>
+  <div class="solpop" id="findpop" style="display:none"><div class="solbox"><b>Find a player</b>
+    <p>Choose a game mode:</p>
+    <div class="btns"><button id="findRegular">Regular</button><button id="findSolomon">Solomon's board</button><button id="findChimera">Chimera Mk 1</button><button id="findCancel">Cancel</button></div></div></div>
   <div class="share" id="share" style="display:none">
     <textarea id="sharetxt" rows="4" spellcheck="false" placeholder="Paste moves here to load a game"></textarea>
     <div class="btns"><button id="sharecopy">Copy moves</button><button id="shareload">Load moves</button></div>
@@ -2635,6 +2638,20 @@ function showRating(label, sq){
   sqEl.appendChild(d);
   setTimeout(function(){ if (d.parentNode) d.parentNode.removeChild(d); }, 1600);
 }
+// ===== FIND A PLAYER: choose the rules, then look for an opponent =====
+var FIND_MODES = {
+  regular:  'Regular (classic rules)',
+  solomon:  "Solomon's board (Solomon's rules)",
+  chimera:  'Chimera Mk 1 (Deadman Danny\'s rules)'
+};
+function findPlayer(mode){
+  document.getElementById('findpop').style.display = 'none';
+  document.getElementById('savemsg').textContent = 'Looking for a player: ' + FIND_MODES[mode] + '. Player matching is not live yet.';
+}
+document.getElementById('findRegular').onclick = function(){ findPlayer('regular'); };
+document.getElementById('findSolomon').onclick = function(){ findPlayer('solomon'); };
+document.getElementById('findChimera').onclick = function(){ findPlayer('chimera'); };
+document.getElementById('findCancel').onclick = function(){ document.getElementById('findpop').style.display = 'none'; };
 // ===== SAVING BOT GAMES TO YOUR ACCOUNT =====
 var sbClient = (typeof supabase !== 'undefined') ? supabase.createClient('https://jgxzdjbmmqrdadvbbsaz.supabase.co', 'sb_publishable_Zj3mJuhIYZ1BmWogiGajwA_16GGPQ09') : null;
 var gameTaken = {}, gameLost = {}, gameSaved = false, gameFromShare = false;
@@ -3735,8 +3752,11 @@ Object.keys(BOTS).forEach(function(k){
   o.textContent = BOTS[k].name + (BOTS[k].elo ? ' · ' + BOTS[k].elo : '');
   botSel.appendChild(o);
 });
+var findOpt = document.createElement('option'); findOpt.value = 'find'; findOpt.textContent = '[FIND A PLAYER]';
+botSel.appendChild(findOpt);
 botSel.onchange = function(){
   var next = this.value, box = this;
+  if (next === 'find'){ box.value = bot.id; document.getElementById('findpop').style.display = 'flex'; return; }
   if (next === bot.id) return;
   if ((bot.lines || LINES).playerSkips){            // the bot you're leaving gets a parting line first
     box.disabled = true; say('playerSkips');
