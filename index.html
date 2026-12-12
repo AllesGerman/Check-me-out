@@ -178,6 +178,7 @@ a {
 .topbar a{display:block;padding:6px 12px;background:#c0c0c0;color:black;font-weight:bold;text-decoration:none;border:3px outset #eee;font-family:Verdana,Geneva,sans-serif;font-size:14px}
 .topbar a:hover{background:#ff99ff}
 .topbar a[aria-current="page"]{background:#ffff99;border-style:inset}
+.topbar-av{width:26px;height:26px;border:2px ridge white;object-fit:cover;vertical-align:middle;margin-right:6px;background:#ffff99}
 </style>
 </head>
 <body>
@@ -239,5 +240,23 @@ a {
     <a href="chess.html">ENTER THE CHESS DIMENSION</a>
   </footer>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+<script>
+// Top bar: shows your profile picture (the calm one) when you're logged in
+(function(){
+  if (typeof supabase === 'undefined') return;
+  const sb = supabase.createClient('https://jgxzdjbmmqrdadvbbsaz.supabase.co', 'sb_publishable_Zj3mJuhIYZ1BmWogiGajwA_16GGPQ09');
+  sb.auth.getUser().then(async ({ data: { user } }) => {
+    if (!user) return;
+    const { data } = await sb.from('profiles').select('avatar_url').eq('id', user.id).maybeSingle();
+    if (!data || !data.avatar_url) return;
+    const link = document.querySelector('.topbar a[data-page="profile"]');
+    if (!link) return;
+    const img = document.createElement('img');
+    img.src = data.avatar_url; img.alt = ''; img.className = 'topbar-av';
+    link.prepend(img);
+  }).catch(function(){});
+})();
+</script>
 </body>
 </html>
