@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Settings · Check me out!</title>
+<style>
+  body { margin:0; background:#000080; background-image:radial-gradient(#2222aa 1px, transparent 1px); background-size:8px 8px;
+         color:#00ff00; font-family:Verdana, Geneva, sans-serif; padding:14px; }
+  .box { max-width:440px; margin:20px auto; background:#c0c0c0; color:black; border:5px ridge white; box-shadow:5px 5px 0 black; padding:16px; }
+  h1 { text-align:center; font-size:22px; margin:4px 0 14px; }
+  .head { display:flex; align-items:center; gap:14px; }
+  .avatar { width:86px; height:86px; border:4px ridge white; background:#ffff99 center/cover no-repeat; flex:none;
+            display:flex; align-items:center; justify-content:center; font-size:40px; }
+  .name { font-size:22px; font-weight:bold; word-break:break-word; }
+  .joined { font-size:13px; color:#333; margin-top:4px; }
+  .tabs { display:flex; gap:8px; margin-top:18px; }
+  .tabs button { flex:1; padding:8px; font:inherit; font-weight:bold; background:#c0c0c0; color:black; border:3px outset #eee; cursor:pointer; }
+  .tabs button.on { border-style:inset; background:#ffff99; }
+  .stats { margin-top:12px; background:white; color:black; border:2px inset #888; padding:12px; }
+  .stats div { display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px dotted #aaa; }
+  .stats div:last-child { border-bottom:0; }
+  .msg { min-height:1.4em; margin-top:12px; font-weight:bold; text-align:center; }
+  .err { color:#aa0000; }
+  .links { display:flex; justify-content:space-between; margin-top:16px; font-size:14px; }
+  a { color:#0000cc; }
+
+/* ===== TOP BAR ===== */
+.topbar{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;max-width:440px;margin:0 auto 12px;padding:6px;background:black;border:3px inset white;box-sizing:border-box}
+.topbar a{display:block;padding:6px 12px;background:#c0c0c0;color:black;font-weight:bold;text-decoration:none;border:3px outset #eee;font-family:Verdana,Geneva,sans-serif;font-size:14px}
+.topbar a:hover{background:#ff99ff}
+.topbar a[aria-current="page"]{background:#ffff99;border-style:inset}
+
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn,.row button{padding:10px 14px;font:inherit;font-weight:bold;background:#c0c0c0;color:black;border:3px outset #eee;text-decoration:none;cursor:pointer}
+.btn{display:inline-block}
+h2{font-size:16px;margin:18px 0 6px}
+.soon{padding-left:20px;color:#333}
+</style>
+</head>
+<body>
+<nav class="topbar" aria-label="Site">
+  <a href="index.html" data-page="home">Home</a>
+  <a href="chess.html" data-page="play">Play</a>
+  <a href="settings.html" data-page="settings" aria-current="page">Settings</a>
+  <a href="profile.html" data-page="profile">Profile</a>
+</nav>
+
+<div class="box">
+  <h1>SETTINGS</h1>
+
+  <div id="loading">Loading…</div>
+
+  <div id="mine" style="display:none">
+    <h2>Account</h2>
+    <p>Username: <b id="uname"></b></p>
+    <p>Email: <b id="email"></b></p>
+    <div class="row">
+      <a class="btn" href="profile.html">View my profile</a>
+      <button id="logoutBtn">Log out</button>
+    </div>
+  </div>
+
+  <h2>Coming soon</h2>
+  <ul class="soon">
+    <li>Sound volume</li>
+    <li>Board and piece sets</li>
+    <li>Game defaults</li>
+  </ul>
+
+  <div class="msg" id="msg"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+<script>
+  // Public values only. The publishable key is safe to put in a web page.
+  const SUPABASE_URL = 'https://jgxzdjbmmqrdadvbbsaz.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_Zj3mJuhIYZ1BmWogiGajwA_16GGPQ09';
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const $ = id => document.getElementById(id);
+
+  async function load(){
+    const { data: { user } } = await sb.auth.getUser();
+    // not logged in: Settings goes to the account page, where you log in
+    if (!user){ location.replace('account.html'); return; }
+    const { data: profile } = await sb.from('profiles').select('username').eq('id', user.id).maybeSingle();
+    $('loading').style.display = 'none';
+    $('mine').style.display = '';
+    $('uname').textContent = profile ? profile.username : '(not chosen yet)';
+    $('email').textContent = user.email;
+  }
+
+  $('logoutBtn').onclick = async () => {
+    await sb.auth.signOut();
+    location.replace('account.html');
+  };
+
+  load();
+</script>
+</body>
+</html>
