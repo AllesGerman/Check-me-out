@@ -2162,6 +2162,7 @@ var polyBuf = null;
 var HARKEN_CALM_B64 = 'audio/game/music/harkencalm.mp3';
 var HARKEN_RAGE_B64 = 'audio/game/music/harkenangry.mp3';
 var harkenCalmBuf = null, harkenRageBuf = null, harkenRage = 0, lastHarkenCheck = -1;
+var myName = 'Alles';           // your username (from your account, once logged in)
 var moveLog = [], chatLog = [];                 // every move of this game, for sharing
 // Deadman Danny's voice clips: the clip plays in place of the chat blip when he says that exact line
 var DANNY_VOICE = {   // line text -> clip file (in the audio/ folder next to this page)
@@ -2542,7 +2543,7 @@ document.getElementById('shareload').onclick = function(){
   if (!game.game_over() && game.turn() === opp) thinkThen(function(){ busy = true; engine(); });
 };
 // ===== THE SHARED RECORD =====
-function playerName(c){ return spectate ? nameOf(c) : (c === me ? 'Alles' : bot.name); }
+function playerName(c){ return spectate ? nameOf(c) : (c === me ? myName : bot.name); }
 function shareText(){
   var d = new Date(), pad = function(n){ return (n < 10 ? '0' : '') + n; };
   var date = d.getFullYear() + '.' + pad(d.getMonth() + 1) + '.' + pad(d.getDate());
@@ -2836,10 +2837,12 @@ async function loadAccountAvatar(){
   if (!sbClient) return;
   var got = await sbClient.auth.getUser(); var user = got.data && got.data.user;
   if (!user) return;
-  var p = await sbClient.from('profiles').select('avatar_url').eq('id', user.id).maybeSingle();
-  if (!p.data || !p.data.avatar_url) return;
+  var p = await sbClient.from('profiles').select('username, avatar_url').eq('id', user.id).maybeSingle();
+  if (!p.data) return;
+  if (p.data.username){ myName = p.data.username; document.getElementById('minename').textContent = myName; render(); }
   var a = document.querySelector('.av[data-k="w"]'); if (!a) return;
-  a.textContent = ''; a.style.backgroundImage = 'url("' + p.data.avatar_url + '")'; a.dataset.account = '1';
+  a.dataset.account = '1';
+  if (p.data.avatar_url){ a.textContent = ''; a.style.backgroundImage = 'url("' + p.data.avatar_url + '")'; }
 }
 loadAccountAvatar();
 // ===== SAVING BOT GAMES TO YOUR ACCOUNT =====
@@ -3662,10 +3665,10 @@ function afterBoard(){
   document.getElementById('solside').textContent = '(' + (opp==='b' ? 'Black' : 'White') + ')';
   document.getElementById('mineside').textContent = '(' + (me==='w' ? 'White' : 'Black') + ')';
   if (spectate) t = spectateStatus();
-  else if (resigned) t = 'Alles resigned. ' + bot.name + ' wins.';
-  else if (game.in_checkmate()) t = game.turn()===me ? mateWord() + bot.name + ' wins.' : mateWord() + 'Alles wins!';
+  else if (resigned) t = myName + ' resigned. ' + bot.name + ' wins.';
+  else if (game.in_checkmate()) t = game.turn()===me ? mateWord() + bot.name + ' wins.' : mateWord() + myName + ' wins!';
   else if (game.in_draw()) t = 'Draw.';
-  else t = (game.turn()===me ? 'Your move, Alles' : bot.name + ' is thinking…') + (game.in_check()?' (check!)':'');
+  else t = (game.turn()===me ? 'Your move, ' + myName : bot.name + ' is thinking…') + (game.in_check()?' (check!)':'');
   document.getElementById('status').textContent = t;
   document.getElementById('board').classList.toggle('solboard', bot.id === 'solomon');   // Solomon's custom board
   // Swap Solomon's picture: ahead by ~1.5 pawns (or mate) = confident, behind by that much (or mated) = stressed
@@ -3847,7 +3850,7 @@ function setBottomLook(){
     b2.style.display = ''; b2.classList.remove('show'); b2.textContent = '';
   } else {
     if (botSaved){ a.textContent = botSaved.t; a.style.backgroundImage = botSaved.bg; botSaved = null; }
-    document.getElementById('minename').textContent = 'Alles';
+    document.getElementById('minename').textContent = myName;
     document.getElementById('minesub').textContent = 'you';
     b2.style.display = 'none'; b2.classList.remove('show');
   }
@@ -3893,7 +3896,7 @@ function setAv(a,u){ a.textContent=''; a.style.backgroundImage='url('+u+')'; }
 document.querySelectorAll('.av').forEach(function(a){
   if (a.dataset.k==='b') return; // Solomon's pictures are fixed
   try{ var s=localStorage.getItem('av-'+a.dataset.k); if(s) setAv(a,s); }catch(e){}
-  a.onclick = function(){ if (spectate) return; if (a.dataset.account){ location.href = 'settings.html'; return; } target=a; picker.click(); };
+  a.onclick = function(){ if (spectate) return; location.href = a.dataset.account ? 'settings.html' : 'account.html'; };
 });
 picker.onchange = function(){
   var f = picker.files[0]; if(!f) return;
